@@ -1,974 +1,1358 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Bell, MapPin, Calendar as CalendarIcon, Play, Edit3, ChevronDown, 
-  Check, FileText, Wrench, Camera, ClipboardList, AlertCircle, Phone, 
-  CheckCircle, ChevronRight, MessageSquareWarning, Megaphone, Plus, X, List,
-  LogOut, Trash2, CalendarDays, Save
-} from 'lucide-react';
-import { mockTasks, Task, TaskStatus, TaskPriority } from './data';
-import { supabase } from '../../lib/supabaseClient';
+import React, { useState, useEffect, useMemo } from "react";
+import TopBar from "../components/TopBar";
+import { supabase } from "../../lib/supabaseClient";
+import {
+  Bell,
+  Pin,
+  Plus,
+  Search,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Trash2,
+  Edit3,
+  Save,
+  X,
+  CheckSquare,
+  Square,
+  ShieldAlert,
+  Sparkles,
+  FileText,
+  User,
+  Tag,
+  RefreshCw,
+  ChevronDown,
+  ChevronRight,
+  Flame,
+  StickyNote,
+} from "lucide-react";
 
-const ASSIGNEES = [
-  "ชานินทร์ ศรีสวัสดิ์ ชผ.กร.",
-  "อุดมศักดิ์ จันทร์กลิ่น พชง.7",
-  "ศราวุฒิ เกิดสีเล็ก พชง.6",
-  "ศุภวิชญ์ เกาะลอย พชง.6",
-  "วีรพัฒน์ นาคลมัย พชง.6",
-  "ขวัญนคร ศรีจันทร์อินทร์ พชง.5",
-  "กิตติพิชญ์ ประกอบทรัพย์ พชง.5",
-  "นฤเบศ ยันตรีสิงห์ พชง.5",
-  "สิริวัชญ์ ภิรมย์มาก พนง.Office",
-  "กิตติพิชญ์ พุ่มกำพล พนง.Office",
-  "กมลวิทย์ สุนทรพรเจริญ พนง.Office"
+type NotePriority = "urgent" | "important" | "normal";
+type NoteStatus = "pending" | "in_progress" | "completed";
+type NoteColorTheme = "purple" | "blue" | "green" | "orange";
+
+interface NoteChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+interface AdminReminderNote {
+  id: string;
+  title: string;
+  content: string;
+  category: string;
+  priority: NotePriority;
+  status: NoteStatus;
+  colorTheme: NoteColorTheme;
+  isPinned: boolean;
+  dueDate: string; // YYYY-MM-DD or ""
+  relatedPerson: string;
+  relatedWbs: string;
+  checklist: NoteChecklistItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+const STORAGE_KEY_ADMIN_NOTES = "pea_admin_personal_notes_v1";
+const SUPABASE_WBS_KEY = "ADMIN_PERSONAL_NOTES_2026";
+
+const CATEGORIES = [
+  "งานเร่งด่วน / ผู้บริหารสั่งการ",
+  "ติดตามงานก่อสร้าง / หน้างาน",
+  "งานเอกสาร / พัสดุ / จัดซื้อจัดจ้าง",
+  "งานประชุม / นัดหมายสำคัญ",
+  "โน้ตส่วนตัว Admin / กันลืม",
 ];
 
-const formatThaiDateText = (dateString: string, prefix: string, includeTime: boolean = true) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return `${prefix}: ${dateString}`;
-  
-  const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-  const day = date.getDate();
-  const month = months[date.getMonth()];
-  const year = date.getFullYear() + 543;
-  
-  if (includeTime) {
-    const hours = date.getHours().toString().padStart(2, '0');
-    const mins = date.getMinutes().toString().padStart(2, '0');
-    return `${prefix}วันที่ ${day} ${month} ${year} เวลา ${hours}:${mins} น.`;
-  }
-  
-  return `${prefix}วันที่ ${day} ${month} ${year}`;
-};
+const RELATED_PEOPLE_SUGGESTIONS = [
+  "จดเตือนตัวเอง (Admin)",
+  "อุดมศักดิ์ จันทร์กลิ่น",
+  "ศราวุฒิ เกิดสีเล็ก",
+  "ศุภวิชญ์ เกาะลอย",
+  "วีรพัฒน์ นาคลมัย",
+  "ขวัญนคร ศรีจันทร์อินทร์",
+  "กิตติพิชญ์ ประกอบทรัพย์",
+  "นฤเบศ ยันตรีสิงห์",
+  "สิริวัชญ์ ภิรมย์มาก (Office)",
+  "กิตติพิชญ์ พุ่มกำพล (Office)",
+  "กมลวิทย์ สุนทรพรเจริญ (Office)",
+];
 
-const formatThaiDateShort = (dateString: string) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return dateString;
-  
-  const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const day = date.getDate();
-  const month = months[date.getMonth()];
-  const year = (date.getFullYear() + 543).toString().slice(-2);
-  
-  return `${day} ${month} ${year}`;
-};
+const DEFAULT_ADMIN_NOTES: AdminReminderNote[] = [
+  {
+    id: "note_init_1",
+    title: "ติดตามงานจ้างเทคนิคใต้ดินหน้า MG",
+    content: "ติดตามความคืบหน้าการเข้าพื้นที่และเร่งรัดให้ทันกำหนดส่งมอบงาน",
+    category: "ติดตามงานก่อสร้าง / หน้างาน",
+    priority: "urgent",
+    status: "in_progress",
+    colorTheme: "purple",
+    isPinned: true,
+    dueDate: new Date().toISOString().split("T")[0],
+    relatedPerson: "นฤเบศ ยันตรีสิงห์",
+    relatedWbs: "",
+    checklist: [
+      { id: "c1", text: "โทรสอบถามความคืบหน้าหน้างาน", done: true },
+      { id: "c2", text: "ตรวจสอบเอกสารส่งมอบและรูปถ่าย", done: false },
+    ],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "note_init_2",
+    title: "ทำเอกสารสัญญาจ้างก่อสร้างฐานราก กจ.5",
+    content: "ตรวจสอบความถูกต้องของร่างสัญญาและเร่งรัดการลงนามเอกสาร",
+    category: "งานเอกสาร / พัสดุ / จัดซื้อจัดจ้าง",
+    priority: "urgent",
+    status: "in_progress",
+    colorTheme: "orange",
+    isPinned: true,
+    dueDate: new Date().toISOString().split("T")[0],
+    relatedPerson: "นฤเบศ ยันตรีสิงห์",
+    relatedWbs: "I-69-I-KCI02.19.3907",
+    checklist: [
+      { id: "c3", text: "เช็ครายละเอียดราคากลางและงวดงาน", done: false },
+    ],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "note_init_3",
+    title: "จัดทำเอกสารปิดงานลาดหญ้า 2 งาน",
+    content: "รวบรวมเอกสารคืนพัสดุ เศษสาย และบันทึกแจ้งปิดงาน (กส.3) เพื่อเตรียม TECO",
+    category: "งานเอกสาร / พัสดุ / จัดซื้อจัดจ้าง",
+    priority: "important",
+    status: "pending",
+    colorTheme: "blue",
+    isPinned: false,
+    dueDate: "",
+    relatedPerson: "สิริวัชญ์ ภิรมย์มาก (Office)",
+    relatedWbs: "",
+    checklist: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "note_init_4",
+    title: "จัดซื้อกรวยยาง กระบองไฟ เสื้อสะท้อนแสง (ใบสั่งซื้อ)",
+    content: "ติดตามใบสั่งซื้ออุปกรณ์ความปลอดภัยเพิ่มเติมสำหรับแจกจ่ายชุดงานช่าง",
+    category: "งานเอกสาร / พัสดุ / จัดซื้อจัดจ้าง",
+    priority: "important",
+    status: "in_progress",
+    colorTheme: "green",
+    isPinned: false,
+    dueDate: "",
+    relatedPerson: "กิตติพิชญ์ พุ่มกำพล (Office)",
+    relatedWbs: "",
+    checklist: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "note_init_5",
+    title: "ทำเอกสารจ้างโมโนโพล ประกาศจัดจ้าง",
+    content: "เตรียมเอกสารขอบเขตงาน (TOR) และราคากลางสำหรับลงประกาศจัดจ้าง",
+    category: "งานเร่งด่วน / ผู้บริหารสั่งการ",
+    priority: "urgent",
+    status: "in_progress",
+    colorTheme: "purple",
+    isPinned: true,
+    dueDate: "",
+    relatedPerson: "กิตติพิชญ์ ประกอบทรัพย์",
+    relatedWbs: "",
+    checklist: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+];
 
-const isTaskOverdue = (dateString: string) => {
-  if (!dateString || dateString === 'วันนี้' || dateString === 'พรุ่งนี้') return false;
-  
-  const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-  const fullMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-  
-  let d = new Date(dateString);
-  if (isNaN(d.getTime())) {
-    const match = dateString.trim().match(/^(\d{1,2})\s+(.+?)\s+(\d{2}|\d{4})$/);
-    if (match) {
-      const day = parseInt(match[1], 10);
-      const monthStr = match[2];
-      let year = parseInt(match[3], 10);
-      if (year < 100) year += 2500;
-      year -= 543;
-      
-      let monthIndex = months.findIndex(m => m === monthStr);
-      if (monthIndex === -1) {
-        monthIndex = fullMonths.findIndex(m => m === monthStr);
-      }
-      
-      if (monthIndex !== -1) {
-        d = new Date(year, monthIndex, day, 23, 59, 59);
-      }
-    }
-  } else {
-    if (!dateString.includes('T')) {
-      d.setHours(23, 59, 59, 999);
-    }
-  }
-  
-  if (!isNaN(d.getTime())) {
-    return d.getTime() < new Date().getTime();
-  }
-  
-  return false;
-};
+function getTodayIso(): string {
+  return new Date().toISOString().split("T")[0];
+}
 
-export default function MyTasksDashboard() {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [isManagerMode, setIsManagerMode] = useState(false);
+function formatThaiDate(isoDate?: string): string {
+  if (!isoDate) return "ไม่ระบุวันครบกำหนด";
+  const d = new Date(isoDate);
+  if (isNaN(d.getTime())) return isoDate;
+  const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+}
+
+function getDueStatus(dueDate: string, status: NoteStatus): {
+  label: string;
+  isOverdue: boolean;
+  isDueToday: boolean;
+  badgeClass: string;
+} {
+  if (!dueDate || status === "completed") {
+    return {
+      label: dueDate ? `กำหนด: ${formatThaiDate(dueDate)}` : "ไม่มีกำหนดวัน",
+      isOverdue: false,
+      isDueToday: false,
+      badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+    };
+  }
+
+  const today = getTodayIso();
+  if (dueDate < today) {
+    return {
+      label: `เลยกำหนด (${formatThaiDate(dueDate)})`,
+      isOverdue: true,
+      isDueToday: false,
+      badgeClass: "bg-rose-100 text-rose-700 border-rose-300",
+    };
+  }
+  if (dueDate === today) {
+    return {
+      label: `ต้องทำวันนี้ (${formatThaiDate(dueDate)})`,
+      isOverdue: false,
+      isDueToday: true,
+      badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
+    };
+  }
+
+  return {
+    label: `กำหนด: ${formatThaiDate(dueDate)}`,
+    isOverdue: false,
+    isDueToday: false,
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+  };
+}
+
+export default function AdminPersonalReminderNotesPage() {
   const [userRole, setUserRole] = useState<string | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isRoleChecked, setIsRoleChecked] = useState(false);
 
-  // Modals state
-  const [showUpdateModal, setShowUpdateModal] = useState<string | null>(null);
-  const [updateNote, setUpdateNote] = useState('');
-  const [updateStatus, setUpdateStatus] = useState<'completed' | 'not_completed' | 'issue'>('completed');
-  const [showHistoryModal, setShowHistoryModal] = useState<Task | null>(null);
-  
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState<string | null>(null);
-  const [editTaskData, setEditTaskData] = useState<Partial<Task>>({});
-  const [filterStatus, setFilterStatus] = useState<'all' | 'today' | 'completed' | 'tracked'>('all');
-  const [newTask, setNewTask] = useState<Partial<Task>>({
-    title: '', location: '', time: '', type: 'maintenance', priority: 'normal', isTracked: false, assigneeName: ''
-  });
+  const [notes, setNotes] = useState<AdminReminderNote[]>([]);
+  const [dbProjectId, setDbProjectId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterTab, setFilterTab] = useState<"ALL" | "PINNED" | "URGENT" | "DUE_SOON" | "COMPLETED">("ALL");
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+
+  // Quick Add / Edit Form State
+  const [isFormExpanded, setIsFormExpanded] = useState<boolean>(false);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [formTitle, setFormTitle] = useState("");
+  const [formContent, setFormContent] = useState("");
+  const [formCategory, setFormCategory] = useState(CATEGORIES[0]);
+  const [formPriority, setFormPriority] = useState<NotePriority>("urgent");
+  const [formStatus, setFormStatus] = useState<NoteStatus>("pending");
+  const [formColorTheme, setFormColorTheme] = useState<NoteColorTheme>("purple");
+  const [formIsPinned, setFormIsPinned] = useState<boolean>(true);
+  const [formDueDate, setFormDueDate] = useState<string>("");
+  const [formRelatedPerson, setFormRelatedPerson] = useState<string>("");
+  const [formRelatedWbs, setFormRelatedWbs] = useState<string>("");
+  const [formChecklist, setFormChecklist] = useState<NoteChecklistItem[]>([]);
+  const [newCheckItemText, setNewCheckItemText] = useState<string>("");
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((prev) => (prev === msg ? null : prev));
+    }, 3500);
+  };
 
   useEffect(() => {
     const role = sessionStorage.getItem("pea_role");
     setUserRole(role);
-    if (role === 'admin') {
-      setIsManagerMode(true);
+    setIsRoleChecked(true);
+    if (role === "admin") {
+      loadNotes();
+    } else {
+      setIsLoading(false);
     }
-
-    const fetchTasks = async () => {
-      const { data, error } = await supabase.from('my_tasks').select('*').order('created_at', { ascending: false });
-      if (data && data.length > 0) {
-        const formattedTasks = data.map(d => ({
-          ...d,
-          isTracked: d.is_tracked,
-          assigneeName: d.assignee_name
-        }));
-        setTasks(formattedTasks as Task[]);
-      } else {
-        setTasks(mockTasks);
-      }
-      setIsLoaded(true);
-    };
-
-    fetchTasks();
-
-    const channel = supabase.channel('schema-db-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'my_tasks' }, (payload) => {
-        fetchTasks();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, []);
 
-  const allTasksCount = tasks.length;
-  const dueTodayCount = tasks.filter(t => t.time.includes('วันนี้') && !t.isTracked).length;
-  const completedCount = tasks.filter(t => t.status === 'completed' || t.status === 'waiting_for_review').length;
-  const trackedCount = tasks.filter(t => t.isTracked).length;
+  const loadNotes = async () => {
+    setIsLoading(true);
+    try {
+      // 1. Check Supabase row stored under projects.wbs === ADMIN_PERSONAL_NOTES_2026
+      const { data } = await supabase
+        .from("projects")
+        .select("*")
+        .eq("wbs", SUPABASE_WBS_KEY)
+        .single();
 
-  const filteredTasks = tasks.filter(t => {
-    if (filterStatus === 'all') return true;
-    if (filterStatus === 'today') return t.time.includes('วันนี้') && !t.isTracked;
-    if (filterStatus === 'completed') return t.status === 'completed' || t.status === 'waiting_for_review';
-    if (filterStatus === 'tracked') return t.isTracked;
-    return true;
-  });
-
-  const normalTasks = filteredTasks.filter(t => !t.isTracked);
-  const trackedTasks = filteredTasks.filter(t => t.isTracked);
-
-  // Actions
-  const updateTaskInDb = async (id: string, updates: Partial<any>) => {
-    const { error } = await supabase.from('my_tasks').update(updates).eq('id', id);
-    if (error) console.error('Error updating task:', error);
-  };
-
-  const handleStartTask = async (id: string) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, status: 'in_progress' } : t));
-    await updateTaskInDb(id, { status: 'in_progress' });
-  };
-
-  const handleUpdateTask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (showUpdateModal) {
-      if ((updateStatus === 'not_completed' || updateStatus === 'issue') && !updateNote.trim()) {
-        alert('กรุณาชี้แจงสาเหตุที่ทำงานยังไม่เสร็จหรืออธิบายปัญหา');
-        return;
-      }
-      
-      const newStatus = updateStatus === 'completed' ? 'waiting_for_review' : (updateStatus === 'issue' ? 'issue' : 'in_progress');
-      
-      const task = tasks.find(t => t.id === showUpdateModal);
-      let history: any[] = [];
-      if (task?.note) {
-        try {
-          history = JSON.parse(task.note);
-          if (!Array.isArray(history)) {
-            history = [{ timestamp: new Date(Date.now() - 86400000).toISOString(), status: 'unknown', note: task.note, by: 'Unknown' }];
+      if (data) {
+        setDbProjectId(data.id);
+        if (data.remarks) {
+          try {
+            const parsed = JSON.parse(data.remarks);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setNotes(parsed);
+              localStorage.setItem(STORAGE_KEY_ADMIN_NOTES, JSON.stringify(parsed));
+              setIsLoading(false);
+              return;
+            }
+          } catch (e) {
+            console.warn("Could not parse ADMIN_PERSONAL_NOTES_2026 remarks", e);
           }
-        } catch (err) {
-          history = [{ timestamp: new Date(Date.now() - 86400000).toISOString(), status: 'unknown', note: task.note, by: 'Unknown' }];
         }
       }
-      
-      history.push({
-        timestamp: new Date().toISOString(),
-        status: newStatus,
-        note: updateNote,
-        by: userRole === 'admin' ? 'หัวหน้างาน' : 'พนักงาน'
-      });
-      
-      const historyStr = JSON.stringify(history);
 
-      setTasks(prev => prev.map(t => 
-        t.id === showUpdateModal 
-          ? { ...t, status: newStatus, note: historyStr } 
-          : t
-      ));
-      await updateTaskInDb(showUpdateModal, { status: newStatus, note: historyStr });
-      setShowUpdateModal(null);
-      setUpdateNote('');
+      // 2. Fallback to localStorage
+      const localRaw = localStorage.getItem(STORAGE_KEY_ADMIN_NOTES);
+      if (localRaw) {
+        try {
+          const parsed = JSON.parse(localRaw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setNotes(parsed);
+            setIsLoading(false);
+            return;
+          }
+        } catch {}
+      }
+
+      // 3. Initial Default Notes
+      setNotes(DEFAULT_ADMIN_NOTES);
+      localStorage.setItem(STORAGE_KEY_ADMIN_NOTES, JSON.stringify(DEFAULT_ADMIN_NOTES));
+    } catch (err) {
+      console.warn("Load admin notes fallback to localStorage:", err);
+      const localRaw = localStorage.getItem(STORAGE_KEY_ADMIN_NOTES);
+      if (localRaw) {
+        try {
+          setNotes(JSON.parse(localRaw));
+        } catch {
+          setNotes(DEFAULT_ADMIN_NOTES);
+        }
+      } else {
+        setNotes(DEFAULT_ADMIN_NOTES);
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleDeleteTask = async (id: string) => {
-    if (confirm('คุณต้องการลบงานนี้ใช่หรือไม่?')) {
-      setTasks(prev => prev.filter(t => t.id !== id));
-      await supabase.from('my_tasks').delete().eq('id', id);
+  const persistNotes = async (nextNotes: AdminReminderNote[]) => {
+    setNotes(nextNotes);
+    try {
+      localStorage.setItem(STORAGE_KEY_ADMIN_NOTES, JSON.stringify(nextNotes));
+    } catch (e) {
+      console.warn("Local storage save warning:", e);
+    }
+
+    setIsSyncing(true);
+    try {
+      const payload = {
+        wbs: SUPABASE_WBS_KEY,
+        name: "Admin Personal Reminder Notes",
+        remarks: JSON.stringify(nextNotes),
+      };
+
+      if (dbProjectId) {
+        await supabase.from("projects").update(payload).eq("id", dbProjectId);
+      } else {
+        const { data } = await supabase.from("projects").insert(payload).select().single();
+        if (data) setDbProjectId(data.id);
+      }
+    } catch (err) {
+      console.warn("Supabase sync warning (saved locally):", err);
+    } finally {
+      setIsSyncing(false);
     }
   };
 
-  const handleCreateTask = async (e: React.FormEvent) => {
+  const resetForm = () => {
+    setEditingNoteId(null);
+    setFormTitle("");
+    setFormContent("");
+    setFormCategory(CATEGORIES[0]);
+    setFormPriority("urgent");
+    setFormStatus("pending");
+    setFormColorTheme("purple");
+    setFormIsPinned(true);
+    setFormDueDate("");
+    setFormRelatedPerson("");
+    setFormRelatedWbs("");
+    setFormChecklist([]);
+    setNewCheckItemText("");
+  };
+
+  const openCreateForm = () => {
+    resetForm();
+    setIsFormExpanded(true);
+  };
+
+  const openEditForm = (note: AdminReminderNote) => {
+    setEditingNoteId(note.id);
+    setFormTitle(note.title);
+    setFormContent(note.content);
+    setFormCategory(note.category || CATEGORIES[0]);
+    setFormPriority(note.priority || "normal");
+    setFormStatus(note.status || "pending");
+    setFormColorTheme(note.colorTheme || "purple");
+    setFormIsPinned(Boolean(note.isPinned));
+    setFormDueDate(note.dueDate || "");
+    setFormRelatedPerson(note.relatedPerson || "");
+    setFormRelatedWbs(note.relatedWbs || "");
+    setFormChecklist(note.checklist || []);
+    setNewCheckItemText("");
+    setIsFormExpanded(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleAddChecklistItemInForm = () => {
+    if (!newCheckItemText.trim()) return;
+    setFormChecklist((prev) => [
+      ...prev,
+      { id: `chk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: newCheckItemText.trim(), done: false },
+    ]);
+    setNewCheckItemText("");
+  };
+
+  const handleSaveNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    const task: Task = {
-      id: `T-${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`,
-      title: newTask.title || 'งานใหม่',
-      location: newTask.location || 'ไม่ระบุสถานที่',
-      time: newTask.time || 'วันนี้',
-      status: 'not_started',
-      priority: newTask.priority || 'normal',
-      isTracked: newTask.isTracked || false,
-      type: newTask.type || 'other',
-      assigneeName: newTask.assigneeName || '',
-    };
-    setTasks([task, ...tasks]);
-    
-    await supabase.from('my_tasks').insert({
-      id: task.id,
-      title: task.title,
-      location: task.location,
-      time: task.time,
-      status: task.status,
-      priority: task.priority,
-      is_tracked: task.isTracked,
-      type: task.type,
-      assignee_name: task.assigneeName
+    if (!formTitle.trim()) {
+      alert("กรุณาระบุหัวข้อโน้ต / งานสำคัญที่ต้องการเตือน");
+      return;
+    }
+
+    // Also include any pending checklist text user typed but didn't press +
+    const finalChecklist = newCheckItemText.trim()
+      ? [
+          ...formChecklist,
+          { id: `chk_${Date.now()}`, text: newCheckItemText.trim(), done: false },
+        ]
+      : formChecklist;
+
+    const nowIso = new Date().toISOString();
+
+    if (editingNoteId) {
+      const nextNotes = notes.map((n) =>
+        n.id === editingNoteId
+          ? {
+              ...n,
+              title: formTitle.trim(),
+              content: formContent.trim(),
+              category: formCategory,
+              priority: formPriority,
+              status: formStatus,
+              colorTheme: formColorTheme,
+              isPinned: formIsPinned,
+              dueDate: formDueDate,
+              relatedPerson: formRelatedPerson.trim(),
+              relatedWbs: formRelatedWbs.trim(),
+              checklist: finalChecklist,
+              updatedAt: nowIso,
+            }
+          : n
+      );
+      await persistNotes(nextNotes);
+      showToast(`บันทึกการแก้ไขโน้ต "${formTitle.trim()}" เรียบร้อยแล้ว`);
+    } else {
+      const newNote: AdminReminderNote = {
+        id: `note_${Date.now()}`,
+        title: formTitle.trim(),
+        content: formContent.trim(),
+        category: formCategory,
+        priority: formPriority,
+        status: formStatus,
+        colorTheme: formColorTheme,
+        isPinned: formIsPinned,
+        dueDate: formDueDate,
+        relatedPerson: formRelatedPerson.trim(),
+        relatedWbs: formRelatedWbs.trim(),
+        checklist: finalChecklist,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      await persistNotes([newNote, ...notes]);
+      showToast(`เพิ่มโน้ตช่วยเตือน "${newNote.title}" เรียบร้อยแล้ว`);
+    }
+
+    resetForm();
+    setIsFormExpanded(false);
+  };
+
+  const handleTogglePin = async (id: string) => {
+    const nextNotes = notes.map((n) =>
+      n.id === id ? { ...n, isPinned: !n.isPinned, updatedAt: new Date().toISOString() } : n
+    );
+    await persistNotes(nextNotes);
+  };
+
+  const handleCycleStatus = async (id: string, nextStatus: NoteStatus) => {
+    const nextNotes = notes.map((n) =>
+      n.id === id ? { ...n, status: nextStatus, updatedAt: new Date().toISOString() } : n
+    );
+    await persistNotes(nextNotes);
+    showToast(
+      nextStatus === "completed"
+        ? "ทำเครื่องหมายว่าดำเนินการเสร็จสิ้นแล้ว ✓"
+        : nextStatus === "in_progress"
+        ? "อัปเดตสถานะเป็น กำลังติดตาม/ดำเนินการ"
+        : "อัปเดตสถานะเป็น รอดำเนินการ"
+    );
+  };
+
+  const handleToggleChecklistItemOnCard = async (noteId: string, checkId: string) => {
+    const nextNotes = notes.map((n) => {
+      if (n.id !== noteId) return n;
+      const updatedList = (n.checklist || []).map((c) =>
+        c.id === checkId ? { ...c, done: !c.done } : c
+      );
+      return { ...n, checklist: updatedList, updatedAt: new Date().toISOString() };
     });
-    
-    setShowCreateModal(false);
-    setNewTask({ title: '', location: '', time: '', type: 'maintenance', priority: 'normal', isTracked: false, assigneeName: '' });
+    await persistNotes(nextNotes);
   };
 
-  const handleSaveEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTasks(prev => prev.map(t => t.id === editTaskData.id ? { ...t, ...editTaskData } as Task : t));
-    
-    if (editTaskData.id) {
-      await updateTaskInDb(editTaskData.id, {
-        title: editTaskData.title,
-        location: editTaskData.location,
-        time: editTaskData.time,
-        status: editTaskData.status,
-        priority: editTaskData.priority,
-        is_tracked: editTaskData.isTracked,
-        type: editTaskData.type,
-        assignee_name: editTaskData.assigneeName
+  const handleDeleteNote = async (note: AdminReminderNote) => {
+    if (!confirm(`ต้องการลบโน้ต "${note.title}" ออกจากรายการช่วยเตือนใช่หรือไม่?`)) return;
+    const nextNotes = notes.filter((n) => n.id !== note.id);
+    await persistNotes(nextNotes);
+    if (editingNoteId === note.id) {
+      resetForm();
+      setIsFormExpanded(false);
+    }
+    showToast(`ลบโน้ต "${note.title}" เรียบร้อยแล้ว`);
+  };
+
+  // KPI Statistics
+  const stats = useMemo(() => {
+    const today = getTodayIso();
+    const activeNotes = notes.filter((n) => n.status !== "completed");
+    const pinnedCount = activeNotes.filter((n) => n.isPinned).length;
+    const urgentCount = activeNotes.filter((n) => n.priority === "urgent").length;
+    const dueOrOverdueCount = activeNotes.filter((n) => n.dueDate && n.dueDate <= today).length;
+    const completedCount = notes.filter((n) => n.status === "completed").length;
+
+    return {
+      total: notes.length,
+      activeCount: activeNotes.length,
+      pinnedCount,
+      urgentCount,
+      dueOrOverdueCount,
+      completedCount,
+    };
+  }, [notes]);
+
+  // Filtered and Sorted Notes (Pinned first, then Urgent, then by Due Date / UpdatedAt)
+  const filteredNotes = useMemo(() => {
+    const today = getTodayIso();
+    return notes
+      .filter((n) => {
+        if (selectedCategory !== "ALL" && n.category !== selectedCategory) return false;
+        if (filterTab === "PINNED" && (!n.isPinned || n.status === "completed")) return false;
+        if (filterTab === "URGENT" && (n.priority !== "urgent" || n.status === "completed")) return false;
+        if (filterTab === "DUE_SOON" && (!n.dueDate || n.dueDate > today || n.status === "completed")) return false;
+        if (filterTab === "COMPLETED" && n.status !== "completed") return false;
+
+        if (searchQuery.trim() !== "") {
+          const q = searchQuery.trim().toLowerCase();
+          const matchTitle = n.title.toLowerCase().includes(q);
+          const matchContent = n.content.toLowerCase().includes(q);
+          const matchPerson = (n.relatedPerson || "").toLowerCase().includes(q);
+          const matchWbs = (n.relatedWbs || "").toLowerCase().includes(q);
+          const matchCat = (n.category || "").toLowerCase().includes(q);
+          if (!matchTitle && !matchContent && !matchPerson && !matchWbs && !matchCat) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        // Completed notes go to bottom unless viewing COMPLETED tab
+        if (a.status === "completed" && b.status !== "completed") return 1;
+        if (a.status !== "completed" && b.status === "completed") return -1;
+        // Pinned notes first
+        if (a.isPinned && !b.isPinned) return -1;
+        if (!a.isPinned && b.isPinned) return 1;
+        // Urgent notes next
+        const prioRank = { urgent: 0, important: 1, normal: 2 };
+        if (prioRank[a.priority] !== prioRank[b.priority]) {
+          return prioRank[a.priority] - prioRank[b.priority];
+        }
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
       });
+  }, [notes, selectedCategory, filterTab, searchQuery]);
+
+  // Card Theme Styling Helper (Microsoft 365 Clean UI 4-color system)
+  const getThemeClasses = (theme: NoteColorTheme, isCompleted: boolean) => {
+    if (isCompleted) {
+      return {
+        cardBg: "bg-[#F8FAFC]",
+        cardBorder: "border-slate-200",
+        leftStrip: "bg-slate-400",
+        headerBadge: "bg-slate-200 text-slate-700",
+        accentText: "text-slate-600",
+      };
     }
-    
-    setShowEditModal(null);
+    switch (theme) {
+      case "purple":
+        return {
+          cardBg: "bg-[#F8F1F8]",
+          cardBorder: "border-[#E2CBE2]",
+          leftStrip: "bg-[#6B2169]",
+          headerBadge: "bg-[#F3E8F3] text-[#6B2169] border border-[#D5B3D5]",
+          accentText: "text-[#6B2169]",
+        };
+      case "blue":
+        return {
+          cardBg: "bg-[#EAF3FF]",
+          cardBorder: "border-[#BFDBFE]",
+          leftStrip: "bg-[#1D4ED8]",
+          headerBadge: "bg-white text-[#1D4ED8] border border-[#93C5FD]",
+          accentText: "text-[#1D4ED8]",
+        };
+      case "green":
+        return {
+          cardBg: "bg-[#EAFBF0]",
+          cardBorder: "border-[#BBF7D0]",
+          leftStrip: "bg-[#16A34A]",
+          headerBadge: "bg-white text-[#15803D] border border-[#86EFAC]",
+          accentText: "text-[#15803D]",
+        };
+      case "orange":
+        return {
+          cardBg: "bg-[#FFF4E5]",
+          cardBorder: "border-[#FED7AA]",
+          leftStrip: "bg-[#EA580C]",
+          headerBadge: "bg-white text-[#9A3412] border border-[#FDBA74]",
+          accentText: "text-[#9A3412]",
+        };
+    }
   };
 
-  const handleToggleTrack = async (id: string) => {
-    const task = tasks.find(t => t.id === id);
-    if (task) {
-      const newTrackedStatus = !task.isTracked;
-      setTasks(prev => prev.map(t => t.id === id ? { ...t, isTracked: newTrackedStatus } : t));
-      await updateTaskInDb(id, { is_tracked: newTrackedStatus });
-    }
-  };
+  if (!isRoleChecked) return null;
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'not_started': return <span className="px-3 py-1 bg-rose-100 text-rose-600 rounded-full text-xs font-medium">ยังไม่เริ่ม</span>;
-      case 'in_progress': return <span className="px-3 py-1 bg-amber-100 text-amber-600 rounded-full text-xs font-medium">กำลังทำ</span>;
-      case 'completed': return <span className="px-3 py-1 bg-emerald-100 text-emerald-600 rounded-full text-xs font-medium">เสร็จสิ้น</span>;
-      case 'waiting_for_review': return <span className="px-3 py-1 bg-blue-100 text-blue-600 rounded-full text-xs font-medium">รอส่งงาน/ตรวจ</span>;
-      case 'issue': return <span className="px-3 py-1 bg-red-100 text-red-600 rounded-full text-xs font-medium flex items-center gap-1"><AlertCircle size={12}/> ติดปัญหา</span>;
-      default: return null;
-    }
-  };
-
-  const getTaskIcon = (type: string) => {
-    switch (type) {
-      case 'maintenance': return <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0"><Wrench size={20} /></div>;
-      case 'survey': return <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center shrink-0"><FileText size={20} /></div>;
-      case 'inspection': return <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0"><Camera size={20} /></div>;
-      default: return <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0"><ClipboardList size={20} /></div>;
-    }
-  };
-
-  if (!isLoaded) return null;
-
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      
-      {/* Top Header */}
-      <div className="bg-white px-4 md:px-8 py-4 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sticky top-0 z-30 shadow-sm">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">
-            {isManagerMode ? 'ระบบจัดการและมอบหมายงาน' : 'งานของฉันวันนี้'}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {isManagerMode ? 'มอบหมาย ติดตาม และตรวจสอบสถานะการทำงานของทีม' : 'ดูงานที่ได้รับมอบหมาย ทำให้เสร็จ และส่งรายงานได้ในหน้านี้'}
-          </p>
-        </div>
-        <div className="flex items-center gap-4 self-end sm:self-auto">
-          {/* Mode Toggle */}
-          {userRole === 'admin' && (
-            <div className="bg-slate-100 p-1 rounded-lg flex text-sm font-medium">
-              <button 
-                onClick={() => setIsManagerMode(false)}
-                className={`px-3 py-1.5 rounded-md transition-colors ${!isManagerMode ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                พนักงาน
-              </button>
-              <button 
-                onClick={() => setIsManagerMode(true)}
-                className={`px-3 py-1.5 rounded-md transition-colors ${isManagerMode ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                หัวหน้างาน
-              </button>
+  // STRICT ADMIN-ONLY ACCESS GUARD
+  if (userRole !== "admin") {
+    return (
+      <div className="min-h-screen bg-[#F5F7FA] flex flex-col font-sans">
+        <TopBar title="โปรแกรมช่วยเตือนงานสำคัญ (เฉพาะ Admin)" />
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="bg-white rounded-3xl border border-slate-200 p-8 max-w-md w-full text-center space-y-4 shadow-sm">
+            <div className="w-16 h-16 rounded-2xl bg-[#F8F1F8] text-[#6B2169] border border-[#E2CBE2] flex items-center justify-center mx-auto">
+              <ShieldAlert size={34} />
             </div>
-          )}
+            <h2 className="text-xl font-extrabold text-[#0F172A]">สงวนสิทธิ์เฉพาะผู้ดูแลระบบ (Admin)</h2>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              โปรแกรมช่วยเตือนงานสำคัญและสมุดจดโน้ตติดตามงานส่วนตัวนี้ เปิดให้เข้าถึงและใช้งานได้เฉพาะบัญชี{" "}
+              <span className="font-extrabold text-[#6B2169]">Admin</span> เท่านั้น
+            </p>
+          </div>
         </div>
       </div>
+    );
+  }
 
-      <div className="p-4 md:p-6 lg:p-8 flex flex-col gap-6 max-w-7xl mx-auto w-full pb-24 lg:pb-32">
-        
-        {/* Stat Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 cursor-pointer">
-          <div onClick={() => setFilterStatus('all')} className={`p-4 rounded-2xl flex items-center gap-4 transition-all hover:-translate-y-1 ${filterStatus === 'all' ? 'bg-blue-100 border-2 border-blue-400 shadow-md' : 'bg-blue-50 border border-blue-100 shadow-sm'}`}>
-            <div className="bg-blue-500 text-white p-3 rounded-xl shadow-sm">
-              <ClipboardList size={28} />
-            </div>
-            <div>
-              <p className="text-xs md:text-sm font-bold text-slate-700">งานทั้งหมด</p>
-              <p className="text-2xl md:text-3xl font-black text-slate-800 leading-none">{allTasksCount} <span className="text-xs md:text-sm font-normal text-slate-500">งาน</span></p>
-            </div>
+  return (
+    <div className="min-h-screen bg-[#F5F7FA] flex flex-col font-sans text-[#0F172A]">
+      <TopBar title="โปรแกรมช่วยเตือนงานสำคัญ & สมุดโน้ตติดตามงาน (Admin)" />
+
+      {/* Page Header - Microsoft 365 Clean Style with PEA Purple (#6B2169) */}
+      <header className="bg-white border-b border-slate-200 px-6 py-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sticky top-0 z-20">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-[#6B2169] text-white flex items-center justify-center shrink-0">
+            <Bell size={25} />
           </div>
-          <div onClick={() => setFilterStatus('today')} className={`p-4 rounded-2xl flex items-center gap-4 transition-all hover:-translate-y-1 ${filterStatus === 'today' ? 'bg-rose-100 border-2 border-rose-400 shadow-md' : 'bg-rose-50 border border-rose-100 shadow-sm'}`}>
-            <div className="bg-rose-500 text-white p-3 rounded-xl shadow-sm">
-              <CalendarIcon size={28} />
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-lg md:text-xl font-extrabold text-[#0F172A] tracking-tight">
+                โปรแกรมช่วยเตือนงานสำคัญ & สมุดจดโน้ตติดตามงาน
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#F3E8F3] text-[#6B2169] border border-[#E2CBE2]">
+                🔒 ส่วนตัวเฉพาะ Admin
+              </span>
             </div>
-            <div>
-              <p className="text-xs md:text-sm font-bold text-slate-700">ต้องทำวันนี้</p>
-              <p className="text-2xl md:text-3xl font-black text-slate-800 leading-none">{dueTodayCount} <span className="text-xs md:text-sm font-normal text-slate-500">งาน</span></p>
-            </div>
-          </div>
-          <div onClick={() => setFilterStatus('completed')} className={`p-4 rounded-2xl flex items-center gap-4 transition-all hover:-translate-y-1 ${filterStatus === 'completed' ? 'bg-emerald-100 border-2 border-emerald-400 shadow-md' : 'bg-emerald-50 border border-emerald-100 shadow-sm'}`}>
-            <div className="bg-emerald-500 text-white p-3 rounded-xl shadow-sm">
-              <CheckCircle size={28} />
-            </div>
-            <div>
-              <p className="text-xs md:text-sm font-bold text-slate-700">{isManagerMode ? 'รอตรวจ/เสร็จ' : 'เสร็จแล้ว'}</p>
-              <p className="text-2xl md:text-3xl font-black text-slate-800 leading-none">{completedCount} <span className="text-xs md:text-sm font-normal text-slate-500">งาน</span></p>
-            </div>
-          </div>
-          <div onClick={() => setFilterStatus('tracked')} className={`p-4 rounded-2xl flex items-center gap-4 transition-all hover:-translate-y-1 ${filterStatus === 'tracked' ? 'bg-amber-100 border-2 border-amber-400 shadow-md' : 'bg-amber-50 border border-amber-100 shadow-sm'}`}>
-            <div className="bg-amber-500 text-white p-3 rounded-xl shadow-sm">
-              <AlertCircle size={28} />
-            </div>
-            <div>
-              <p className="text-xs md:text-sm font-bold text-slate-700">ติดตามอยู่</p>
-              <p className="text-2xl md:text-3xl font-black text-slate-800 leading-none">{trackedCount} <span className="text-xs md:text-sm font-normal text-slate-500">งาน</span></p>
-            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              ใช้จดโน้ตกันลืม ปักหมุดงานเร่งด่วน เช็คลิสต์รายการที่ต้องติดตาม และแจ้งเตือนกำหนดส่งงานสำคัญของหัวหน้างาน
+            </p>
           </div>
         </div>
 
-        {/* Controls */}
-        <div className="flex justify-end gap-3 sticky top-[140px] sm:top-[80px] z-20 bg-slate-50 py-2 -mx-4 px-4 md:mx-0 md:px-0 shadow-sm md:shadow-none border-b border-slate-200 md:border-none md:bg-transparent">
-          {userRole === 'admin' && (
-            <button 
-              onClick={async () => {
-                let success = true;
-                for (const task of tasks) {
-                  const { error } = await supabase.from('my_tasks').upsert({
-                    id: task.id,
-                    title: task.title,
-                    location: task.location,
-                    time: task.time,
-                    status: task.status,
-                    priority: task.priority,
-                    is_tracked: task.isTracked,
-                    type: task.type,
-                    assignee_name: task.assigneeName,
-                    note: task.note
-                  }, { onConflict: 'id' });
-                  
-                  if (error) success = false;
-                }
-                
-                if (success) {
-                  alert('บันทึกและซิงค์ข้อมูลกับฐานข้อมูลเรียบร้อยแล้ว');
-                } else {
-                  alert('เกิดข้อผิดพลาดในการบันทึกข้อมูลบางส่วน');
-                }
-              }}
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-medium transition-colors shadow-sm"
-            >
-              <Save size={18} />
-              บันทึกข้อมูล
-            </button>
-          )}
-
-          {isManagerMode && (
-            <button 
-              onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-medium transition-colors shadow-sm"
-            >
-              <Plus size={18} />
-              มอบหมายงานใหม่
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs font-semibold text-slate-500">
+            {isSyncing ? "กำลังบันทึกอัตโนมัติ..." : "✅ บันทึกข้อมูลอัตโนมัติ"}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (isFormExpanded && !editingNoteId) {
+                setIsFormExpanded(false);
+              } else {
+                openCreateForm();
+              }
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#6B2169] hover:bg-[#581A56] text-white text-xs md:text-sm font-extrabold border-0 cursor-pointer transition-colors"
+          >
+            <Plus size={17} /> จดโน้ต / เพิ่มงานเตือนสำคัญใหม่
+          </button>
         </div>
+      </header>
 
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Left Column: Tasks */}
-          <div className={`${isManagerMode ? 'lg:col-span-3' : 'lg:col-span-2'} flex flex-col gap-6`}>
-            
-            {/* Regular Tasks */}
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                  <ClipboardList size={22} className="text-slate-700" />
-                  {isManagerMode ? 'รายการงานทั้งหมด' : 'งานที่ต้องทำ'}
-                </h2>
-                <span className="text-sm font-medium text-slate-500">รวม {normalTasks.length} งาน</span>
+      <main className="flex-1 p-4 md:p-6 max-w-[1600px] mx-auto w-full space-y-5">
+        {/* Toast Notification */}
+        {toastMsg && (
+          <div className="px-4 py-3 rounded-2xl bg-[#15803D] text-white text-xs font-bold flex items-center justify-between shadow-xs">
+            <span className="flex items-center gap-2">
+              <CheckCircle2 size={16} />
+              {toastMsg}
+            </span>
+            <button
+              type="button"
+              onClick={() => setToastMsg(null)}
+              className="text-white/80 hover:text-white bg-transparent border-0 cursor-pointer"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+
+        {/* 1. KPI Summary Cards (4 Standard Category Colors: Purple, Orange, Blue, Green) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {/* Purple: ปักหมุด / กำลังติดตาม */}
+          <div
+            onClick={() => setFilterTab(filterTab === "PINNED" ? "ALL" : "PINNED")}
+            className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
+              filterTab === "PINNED"
+                ? "border-[#6B2169] bg-[#F3E8F3] ring-2 ring-[#6B2169]/20"
+                : "border-[#E2CBE2] bg-[#F8F1F8] hover:bg-[#F3E8F3]"
+            }`}
+          >
+            <div className="w-16 bg-[#6B2169] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full border-2 border-white/80 flex items-center justify-center">
+                <Pin size={19} />
               </div>
-              <div className="divide-y divide-slate-100">
-                {normalTasks.length === 0 && (
-                  <div className="p-8 text-center text-slate-500">ไม่มีรายการงานที่ต้องทำ</div>
-                )}
-                {normalTasks.map(task => (
-                  <div key={task.id} className="p-4 md:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4 hover:bg-slate-50 transition-colors">
-                    <div className="flex gap-4 items-start flex-1 min-w-0">
-                      {getTaskIcon(task.type)}
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-bold text-slate-800 text-base flex flex-wrap items-center gap-2">
-                          <span className="truncate whitespace-normal">{task.title}</span>
-                          <span className="text-xs font-normal text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100 whitespace-nowrap shrink-0">
-                            รับผิดชอบ: {task.assigneeName || 'ไม่ระบุ'}
+            </div>
+            <div className="p-3.5 flex-1 min-w-0">
+              <span className="text-[11px] font-bold text-[#6B2169] block">โน้ตปักหมุด / ติดตามพิเศษ</span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <span className="text-2xl font-black text-[#0F172A]">{stats.pinnedCount}</span>
+                <span className="text-xs font-bold text-slate-600">รายการที่ปักหมุดไว้</span>
+              </div>
+              <p className="text-[11px] text-slate-600 mt-0.5 truncate">
+                จากโน้ตที่กำลังติดตามทั้งหมด {stats.activeCount} งาน
+              </p>
+            </div>
+          </div>
+
+          {/* Orange: งานด่วนที่สุด */}
+          <div
+            onClick={() => setFilterTab(filterTab === "URGENT" ? "ALL" : "URGENT")}
+            className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
+              filterTab === "URGENT"
+                ? "border-[#EA580C] bg-[#FFEDD5] ring-2 ring-[#EA580C]/20"
+                : "border-[#FED7AA] bg-[#FFF4E5] hover:bg-[#FFEDD5]"
+            }`}
+          >
+            <div className="w-16 bg-[#EA580C] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full border-2 border-white/80 flex items-center justify-center">
+                <Flame size={20} />
+              </div>
+            </div>
+            <div className="p-3.5 flex-1 min-w-0">
+              <span className="text-[11px] font-bold text-[#9A3412] block">งานเร่งด่วน (Urgent)</span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <span className="text-2xl font-black text-[#7C2D12]">{stats.urgentCount}</span>
+                <span className="text-xs font-bold text-[#9A3412]">รายการต้องเร่งรัด</span>
+              </div>
+              <p className="text-[11px] text-[#9A3412] mt-0.5 truncate">คลิกเพื่อกรองเฉพาะโน้ตงานด่วนที่สุด</p>
+            </div>
+          </div>
+
+          {/* Blue: ครบกำหนดวันนี้ / เลยกำหนด */}
+          <div
+            onClick={() => setFilterTab(filterTab === "DUE_SOON" ? "ALL" : "DUE_SOON")}
+            className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
+              filterTab === "DUE_SOON"
+                ? "border-[#1D4ED8] bg-[#DCEBFE] ring-2 ring-[#1D4ED8]/20"
+                : "border-[#BFDBFE] bg-[#EAF3FF] hover:bg-[#DCEBFE]"
+            }`}
+          >
+            <div className="w-16 bg-[#1D4ED8] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full border-2 border-white/80 flex items-center justify-center">
+                <Clock size={20} />
+              </div>
+            </div>
+            <div className="p-3.5 flex-1 min-w-0">
+              <span className="text-[11px] font-bold text-[#1E3A8A] block">ถึงกำหนดวันนี้ / เลยกำหนด</span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <span className="text-2xl font-black text-[#1E3A8A]">{stats.dueOrOverdueCount}</span>
+                <span className="text-xs font-bold text-[#1D4ED8]">รายการที่ต้องจัดการ</span>
+              </div>
+              <p className="text-[11px] text-[#1E3A8A] mt-0.5 truncate">ระบบช่วยเตือนตามวันที่กำหนดเสร็จ</p>
+            </div>
+          </div>
+
+          {/* Green: ดำเนินการเสร็จสิ้นแล้ว */}
+          <div
+            onClick={() => setFilterTab(filterTab === "COMPLETED" ? "ALL" : "COMPLETED")}
+            className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
+              filterTab === "COMPLETED"
+                ? "border-[#16A34A] bg-[#DCFCE7] ring-2 ring-[#16A34A]/20"
+                : "border-[#BBF7D0] bg-[#EAFBF0] hover:bg-[#DCFCE7]"
+            }`}
+          >
+            <div className="w-16 bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full border-2 border-white/80 flex items-center justify-center">
+                <CheckCircle2 size={21} />
+              </div>
+            </div>
+            <div className="p-3.5 flex-1 min-w-0">
+              <span className="text-[11px] font-bold text-[#15803D] block">ติดตามเสร็จสิ้นแล้ว</span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <span className="text-2xl font-black text-[#14532D]">{stats.completedCount}</span>
+                <span className="text-xs font-bold text-[#15803D]">/ {stats.total} โน้ตทั้งหมด</span>
+              </div>
+              <p className="text-[11px] text-[#166534] mt-0.5 truncate">คลิกเพื่อดูประวัติโน้ตที่เคลียร์เสร็จแล้ว</p>
+            </div>
+          </div>
+        </div>
+
+        {/* 2. Collapsible Note Creation / Editing Box (Gray/Purple Clean Card) */}
+        <div className="rounded-2xl border border-[#CBD5E1] bg-[#E2E8F0] overflow-hidden transition-all">
+          <div
+            onClick={() => setIsFormExpanded((prev) => !prev)}
+            className="flex items-stretch cursor-pointer select-none hover:bg-[#CBD5E1]/70 transition-colors min-h-[72px]"
+          >
+            <div className="w-16 bg-[#6B2169] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full border-2 border-white/80 flex items-center justify-center">
+                <StickyNote size={20} />
+              </div>
+            </div>
+            <div className="flex-1 px-4 py-3 flex items-center justify-between gap-2 min-w-0">
+              <div className="min-w-0">
+                <h2 className="font-extrabold text-[15px] text-[#0F172A] leading-snug truncate">
+                  {editingNoteId
+                    ? `กำลังแก้ไขโน้ตช่วยเตือน: ${formTitle || "-"}`
+                    : "เพิ่มโน้ตช่วยเตือนงานสำคัญ / จดบันทึกงานที่ต้องติดตาม"}
+                </h2>
+                <p className="text-xs text-[#334155] font-medium mt-0.5 truncate">
+                  คลิกเพื่อเปิดฟอร์มจดโน้ต กำหนดความเร่งด่วน วันครบกำหนด ผู้เกี่ยวข้อง และรายการเช็คลิสต์ย่อย
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#6B2169] text-white">
+                  {isFormExpanded ? "ยุบซ่อนฟอร์ม" : "+ กดเพื่อจดโน้ตใหม่"}
+                </span>
+                <div className="w-8 h-8 rounded-full bg-[#CBD5E1] text-[#1E293B] flex items-center justify-center">
+                  {isFormExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {isFormExpanded && (
+            <form
+              onSubmit={handleSaveNote}
+              className="p-5 space-y-4 text-xs bg-[#EEF2F6] border-t border-[#CBD5E1]"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                <div className="lg:col-span-6">
+                  <label className="block font-extrabold text-[#0F172A] mb-1">
+                    หัวข้อโน้ต / เรื่องสำคัญที่ต้องติดตาม <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formTitle}
+                    onChange={(e) => setFormTitle(e.target.value)}
+                    placeholder="เช่น ติดตามเอกสารสัญญาจ้างก่อสร้างฐานราก กจ.5 / เตือนประชุมเร่งรัดงาน..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#94A3B8] font-bold text-sm text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+                  />
+                </div>
+
+                <div className="lg:col-span-3">
+                  <label className="block font-extrabold text-[#0F172A] mb-1">หมวดหมู่งาน</label>
+                  <select
+                    value={formCategory}
+                    onChange={(e) => setFormCategory(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#94A3B8] font-bold text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+                  >
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="lg:col-span-3">
+                  <label className="block font-extrabold text-[#0F172A] mb-1">วันที่ต้องการให้เตือน / กำหนดเสร็จ</label>
+                  <input
+                    type="date"
+                    value={formDueDate}
+                    onChange={(e) => setFormDueDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#94A3B8] font-bold text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                <div className="lg:col-span-7">
+                  <label className="block font-extrabold text-[#0F172A] mb-1">
+                    รายละเอียดโน้ต / บันทึกช่วยจำของ Admin
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={formContent}
+                    onChange={(e) => setFormContent(e.target.value)}
+                    placeholder="พิมพ์รายละเอียดที่ต้องการจดจำ เช่น ประเด็นที่สั่งการ ปัญหาที่ต้องตามต่อ หรือเบอร์ติดต่อ..."
+                    className="w-full p-3.5 rounded-xl bg-white border border-[#94A3B8] font-semibold text-[#0F172A] leading-relaxed focus:outline-none focus:border-[#6B2169]"
+                  />
+                </div>
+
+                <div className="lg:col-span-5 space-y-2">
+                  <label className="block font-extrabold text-[#0F172A]">
+                    รายการเช็คลิสต์ย่อย (สำหรับติ๊กเช็คความคืบหน้าทีละข้อ)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newCheckItemText}
+                      onChange={(e) => setNewCheckItemText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddChecklistItemInForm();
+                        }
+                      }}
+                      placeholder="พิมพ์รายการย่อย แล้วกด + เพิ่ม..."
+                      className="flex-1 px-3 py-2 rounded-xl bg-white border border-[#94A3B8] font-semibold text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddChecklistItemInForm}
+                      className="px-3.5 py-2 rounded-xl bg-[#6B2169] hover:bg-[#581A56] text-white font-bold border-0 cursor-pointer shrink-0"
+                    >
+                      + เพิ่มข้อ
+                    </button>
+                  </div>
+
+                  {formChecklist.length > 0 && (
+                    <div className="max-h-[95px] overflow-y-auto space-y-1 bg-white p-2 rounded-xl border border-slate-300">
+                      {formChecklist.map((item, idx) => (
+                        <div key={item.id} className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-slate-50">
+                          <span className="font-semibold text-[#0F172A] truncate">
+                            {idx + 1}. {item.text}
                           </span>
-                        </h3>
-                        <div className="flex flex-col mt-2">
-                          <span className="text-[11px] text-slate-400 font-medium ml-0.5">วันที่มอบหมาย</span>
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                            <CalendarDays size={13} className="shrink-0" />
-                            <span className="truncate whitespace-normal">{formatThaiDateShort(task.location)}</span>
+                          <button
+                            type="button"
+                            onClick={() => setFormChecklist((prev) => prev.filter((c) => c.id !== item.id))}
+                            className="text-rose-500 hover:text-rose-700 bg-transparent border-0 cursor-pointer"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div>
+                  <label className="block font-extrabold text-[#0F172A] mb-1">ผู้เกี่ยวข้อง / ผู้ที่ต้องตามงานด้วย</label>
+                  <input
+                    type="text"
+                    list="admin-related-people"
+                    value={formRelatedPerson}
+                    onChange={(e) => setFormRelatedPerson(e.target.value)}
+                    placeholder="เช่น นฤเบศ / สิริวัชญ์ / เตือนตัวเอง"
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#94A3B8] font-semibold text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+                  />
+                  <datalist id="admin-related-people">
+                    {RELATED_PEOPLE_SUGGESTIONS.map((p) => (
+                      <option key={p} value={p} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block font-extrabold text-[#0F172A] mb-1">หมายเลข WBS / อ้างอิง (ถ้ามี)</label>
+                  <input
+                    type="text"
+                    value={formRelatedWbs}
+                    onChange={(e) => setFormRelatedWbs(e.target.value)}
+                    placeholder="เช่น I-69-I-KCI02.19.3907"
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#94A3B8] font-semibold text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-extrabold text-[#0F172A] mb-1">ระดับความสำคัญ</label>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setFormPriority("urgent")}
+                      className={`py-2 rounded-xl font-extrabold text-xs border cursor-pointer transition-colors ${
+                        formPriority === "urgent"
+                          ? "bg-rose-600 text-white border-rose-600"
+                          : "bg-white text-slate-700 border-slate-300"
+                      }`}
+                    >
+                      🔥 ด่วนมาก
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormPriority("important")}
+                      className={`py-2 rounded-xl font-extrabold text-xs border cursor-pointer transition-colors ${
+                        formPriority === "important"
+                          ? "bg-[#EA580C] text-white border-[#EA580C]"
+                          : "bg-white text-slate-700 border-slate-300"
+                      }`}
+                    >
+                      ⭐ สำคัญ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormPriority("normal")}
+                      className={`py-2 rounded-xl font-extrabold text-xs border cursor-pointer transition-colors ${
+                        formPriority === "normal"
+                          ? "bg-[#1D4ED8] text-white border-[#1D4ED8]"
+                          : "bg-white text-slate-700 border-slate-300"
+                      }`}
+                    >
+                      ทั่วไป
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-extrabold text-[#0F172A] mb-1">สีการ์ดโน้ต & การปักหมุด</label>
+                  <div className="flex items-center justify-between gap-2 bg-white px-3 py-1.5 rounded-xl border border-[#94A3B8]">
+                    <div className="flex items-center gap-1.5">
+                      {(
+                        [
+                          { id: "purple", bg: "bg-[#6B2169]", label: "ม่วง" },
+                          { id: "blue", bg: "bg-[#1D4ED8]", label: "น้ำเงิน" },
+                          { id: "green", bg: "bg-[#16A34A]", label: "เขียว" },
+                          { id: "orange", bg: "bg-[#EA580C]", label: "ส้ม" },
+                        ] as { id: NoteColorTheme; bg: string; label: string }[]
+                      ).map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setFormColorTheme(c.id)}
+                          title={`สี${c.label}`}
+                          className={`w-6 h-6 rounded-full ${c.bg} border-2 cursor-pointer transition-transform ${
+                            formColorTheme === c.id ? "scale-115 border-slate-900 ring-2 ring-slate-400" : "border-white"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 font-extrabold text-[#6B2169] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formIsPinned}
+                        onChange={(e) => setFormIsPinned(e.target.checked)}
+                        className="rounded text-[#6B2169]"
+                      />
+                      📌 ปักหมุดบนสุด
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-300 flex flex-wrap items-center justify-end gap-2">
+                {editingNoteId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetForm();
+                      setIsFormExpanded(false);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-bold border border-slate-300 cursor-pointer"
+                  >
+                    ยกเลิกการแก้ไข
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#6B2169] hover:bg-[#581A56] text-white font-extrabold border-0 cursor-pointer transition-colors"
+                >
+                  <Save size={15} />
+                  {editingNoteId ? "บันทึกการแก้ไขโน้ต" : "บันทึกโน้ตช่วยเตือนนี้"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        {/* 3. Filter & Search Toolbar */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
+          {/* Status / Priority Filter Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "ALL", label: `ทั้งหมด (${notes.length})` },
+                { id: "PINNED", label: `📌 ปักหมุด (${stats.pinnedCount})` },
+                { id: "URGENT", label: `🔥 งานด่วน (${stats.urgentCount})` },
+                { id: "DUE_SOON", label: `⏰ ถึงกำหนด/เลยกำหนด (${stats.dueOrOverdueCount})` },
+                { id: "COMPLETED", label: `✓ เสร็จแล้ว (${stats.completedCount})` },
+              ] as { id: typeof filterTab; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterTab(tab.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border-0 cursor-pointer transition-all ${
+                  filterTab === tab.id
+                    ? "bg-[#6B2169] text-white"
+                    : "bg-[#EEF2F6] text-[#334155] hover:bg-slate-200"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Category Dropdown & Search */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+            >
+              <option value="ALL">ทุกหมวดหมู่งาน</option>
+              {CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+
+            <div className="relative min-w-[250px] flex-1 sm:flex-initial">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ค้นหาหัวข้อโน้ต, ชื่อคน, WBS..."
+                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-[#6B2169]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 bg-transparent border-0 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Notes Grid */}
+        {isLoading ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-xs font-bold text-slate-400">
+            กำลังโหลดสมุดจดโน้ตช่วยเตือนของ Admin...
+          </div>
+        ) : filteredNotes.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
+            <div className="w-14 h-14 rounded-2xl bg-[#F8F1F8] text-[#6B2169] flex items-center justify-center mx-auto">
+              <StickyNote size={28} />
+            </div>
+            <h3 className="text-base font-extrabold text-[#0F172A]">ยังไม่มีโน้ตในหมวดหมู่นี้</h3>
+            <p className="text-xs text-slate-500">
+              กดปุ่ม <strong>&quot;+ จดโน้ต / เพิ่มงานเตือนสำคัญใหม่&quot;</strong> ด้านบน เพื่อบันทึกเรื่องที่ต้องการติดตามได้เลยครับ
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredNotes.map((note) => {
+              const isCompleted = note.status === "completed";
+              const theme = getThemeClasses(note.colorTheme || "purple", isCompleted);
+              const dueInfo = getDueStatus(note.dueDate, note.status);
+              const doneChecks = (note.checklist || []).filter((c) => c.done).length;
+              const totalChecks = (note.checklist || []).length;
+
+              return (
+                <div
+                  key={note.id}
+                  className={`rounded-2xl border ${theme.cardBorder} ${theme.cardBg} overflow-hidden flex flex-col justify-between transition-all shadow-xs`}
+                >
+                  <div>
+                    {/* Top Color Strip + Header Bar */}
+                    <div className="flex items-stretch border-b border-black/5">
+                      <div className={`w-2.5 ${theme.leftStrip} shrink-0`} />
+                      <div className="flex-1 p-4 pb-3 space-y-2">
+                        {/* Badges Row */}
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {note.priority === "urgent" && !isCompleted && (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-rose-600 text-white">
+                                🔥 ด่วนมาก
+                              </span>
+                            )}
+                            {note.priority === "important" && !isCompleted && (
+                              <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#EA580C] text-white">
+                                ⭐ สำคัญ
+                              </span>
+                            )}
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ${theme.headerBadge}`}>
+                              {note.category}
+                            </span>
                           </div>
+
+                          {/* Pin Button */}
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePin(note.id)}
+                            title={note.isPinned ? "ยกเลิกปักหมุด" : "ปักหมุดไว้บนสุด"}
+                            className={`p-1.5 rounded-xl border cursor-pointer transition-colors ${
+                              note.isPinned
+                                ? "bg-[#6B2169] text-white border-[#6B2169]"
+                                : "bg-white/80 text-slate-400 hover:text-[#6B2169] border-slate-200"
+                            }`}
+                          >
+                            <Pin size={14} />
+                          </button>
+                        </div>
+
+                        {/* Note Title */}
+                        <h3
+                          className={`text-base font-extrabold leading-snug ${
+                            isCompleted ? "line-through text-slate-400" : "text-[#0F172A]"
+                          }`}
+                        >
+                          {note.title}
+                        </h3>
+
+                        {/* Meta tags: Related Person, WBS, Due Date */}
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+                          {note.relatedPerson && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-white font-bold text-[#0F172A] border border-slate-200/90">
+                              <User size={12} className={theme.accentText} />
+                              {note.relatedPerson}
+                            </span>
+                          )}
+                          {note.relatedWbs && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white font-mono font-extrabold text-[#1D4ED8] border border-blue-200">
+                              {note.relatedWbs}
+                            </span>
+                          )}
+                          {note.dueDate && (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-extrabold border ${dueInfo.badgeClass}`}
+                            >
+                              <Calendar size={12} />
+                              {dueInfo.label}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between xl:justify-end gap-4 md:gap-6 w-full xl:w-auto mt-2 xl:mt-0 shrink-0">
-                      <div className="flex items-center gap-4 flex-wrap">
-                        <div className="flex flex-col">
-                          <span className="text-[11px] text-rose-400 font-medium ml-1">กำหนดเสร็จ</span>
-                          <div className="flex items-center gap-1.5 text-xs font-medium text-rose-600 bg-rose-50 px-2 py-1 rounded-md whitespace-nowrap shrink-0 mt-0.5">
-                            <CalendarIcon size={13} className="shrink-0" />
-                            <span>{formatThaiDateShort(task.time)}</span>
-                          </div>
+
+                    {/* Note Body Content & Checklist */}
+                    <div className="p-4 space-y-3 text-xs">
+                      {note.content && (
+                        <div className="p-3 rounded-xl bg-white/90 border border-black/5 text-[#1E293B] font-medium whitespace-pre-line leading-relaxed">
+                          {note.content}
                         </div>
-                        {getStatusBadge(task.status)}
-                        {task.note && (
-                          <button onClick={() => setShowHistoryModal(task)} className="flex items-center gap-1 text-slate-500 hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded-md text-xs font-medium transition-colors">
-                            <List size={12} /> ประวัติ
-                          </button>
-                        )}
-                      </div>
-                      
-                      {/* Action buttons based on mode */}
-                      {!isManagerMode ? (
-                        <>
-                          {task.status === 'not_started' && (
-                            <button onClick={() => handleStartTask(task.id)} className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition-colors shadow-sm whitespace-nowrap w-28">
-                              <Play size={16} fill="currentColor" />
-                              เริ่มงาน
-                            </button>
-                          )}
-                          {task.status === 'in_progress' && (
-                            <button onClick={() => setShowUpdateModal(task.id)} className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition-colors shadow-sm whitespace-nowrap w-32">
-                              <Edit3 size={16} />
-                              อัปเดตงาน
-                            </button>
-                          )}
-                          {(task.status === 'waiting_for_review' || task.status === 'completed') && (
-                            <button disabled className="flex items-center justify-center gap-2 bg-slate-100 text-slate-400 px-5 py-2 rounded-xl font-medium text-sm whitespace-nowrap w-32 cursor-not-allowed border border-slate-200">
-                              <Check size={16} strokeWidth={3} />
-                              ส่งงานแล้ว
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <button 
-                            onClick={() => handleToggleTrack(task.id)} 
-                            className="flex items-center gap-1 text-amber-600 hover:bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
-                          >
-                            <Megaphone size={14} />
-                            ติดตามงาน
-                          </button>
-                          <button 
-                            onClick={() => handleDeleteTask(task.id)} 
-                            className="flex items-center gap-1 text-rose-500 hover:bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                          >
-                            <Trash2 size={14} /> ลบ
-                          </button>
+                      )}
+
+                      {/* Sub-Checklist */}
+                      {totalChecks > 0 && (
+                        <div className="p-3 rounded-xl bg-white border border-black/5 space-y-2">
+                          <div className="flex items-center justify-between text-[11px] font-extrabold text-[#334155]">
+                            <span>รายการเช็คลิสต์ที่ต้องทำ</span>
+                            <span className={doneChecks === totalChecks ? "text-[#15803D]" : "text-[#6B2169]"}>
+                              สำเร็จ {doneChecks}/{totalChecks} ข้อ
+                            </span>
+                          </div>
+                          <div className="space-y-1.5">
+                            {note.checklist.map((chk) => (
+                              <div
+                                key={chk.id}
+                                onClick={() => handleToggleChecklistItemOnCard(note.id, chk.id)}
+                                className="flex items-start gap-2 cursor-pointer select-none group"
+                              >
+                                <div className="pt-0.5 text-[#6B2169] shrink-0">
+                                  {chk.done ? (
+                                    <CheckSquare size={15} className="text-[#16A34A]" />
+                                  ) : (
+                                    <Square size={15} className="text-slate-400 group-hover:text-[#6B2169]" />
+                                  )}
+                                </div>
+                                <span
+                                  className={`text-xs font-semibold leading-snug ${
+                                    chk.done ? "line-through text-slate-400" : "text-[#0F172A]"
+                                  }`}
+                                >
+                                  {chk.text}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            {/* Tracked Tasks */}
-            {trackedTasks.length > 0 && (
-              <div className="bg-purple-50/50 border border-purple-200 rounded-2xl shadow-sm relative overflow-hidden mb-6">
-                <div className="absolute top-0 left-0 w-2 h-full bg-purple-600"></div>
-                <div className="px-6 py-6 border-b border-purple-800 flex justify-between items-center bg-[#6B2169]">
-                  <h2 className="text-2xl font-bold text-amber-100 flex items-center gap-3">
-                    <Megaphone size={28} className="text-amber-200" />
-                    งานที่หัวหน้ากำลังติดตาม
-                  </h2>
-                  <span className="text-base font-bold text-purple-200 bg-purple-800/50 px-3 py-1 rounded-lg border border-purple-700">{trackedTasks.length} งาน</span>
-                </div>
-                <div className="flex flex-col gap-6 p-4 md:p-6 bg-slate-50/50">
-                  {[
-                    { 
-                      id: "not_finished",
-                      title: "งานที่ยังไม่เสร็จ / มีปัญหา / เลยกำหนด", 
-                      tasks: trackedTasks.filter(t => 
-                        (t.status === 'not_started' || t.status === 'issue') || 
-                        (t.status === 'in_progress' && isTaskOverdue(t.time))
-                      ),
-                      containerClass: "border-rose-200 shadow-sm",
-                      headerClass: "bg-rose-50 border-rose-100 text-rose-800",
-                      badgeClass: "bg-rose-100 text-rose-700",
-                      dividerClass: "divide-rose-100"
-                    },
-                    { 
-                      id: "in_progress",
-                      title: "งานที่กำลังทำอยู่", 
-                      tasks: trackedTasks.filter(t => t.status === 'in_progress' && !isTaskOverdue(t.time)),
-                      containerClass: "border-amber-200 shadow-sm",
-                      headerClass: "bg-amber-50 border-amber-100 text-amber-800",
-                      badgeClass: "bg-amber-100 text-amber-700",
-                      dividerClass: "divide-amber-100"
-                    },
-                    { 
-                      id: "completed",
-                      title: "งานที่เสร็จแล้ว", 
-                      tasks: trackedTasks.filter(t => t.status === 'completed' || t.status === 'waiting_for_review'),
-                      containerClass: "border-emerald-200 shadow-sm",
-                      headerClass: "bg-emerald-50 border-emerald-100 text-emerald-800",
-                      badgeClass: "bg-emerald-100 text-emerald-700",
-                      dividerClass: "divide-emerald-100"
-                    }
-                  ].filter(g => g.tasks.length > 0).map(group => (
-                    <div key={group.id} className={`bg-white rounded-2xl border ${group.containerClass} overflow-hidden`}>
-                      <div className={`px-5 py-3 border-b font-bold flex justify-between items-center ${group.headerClass}`}>
-                        <span className="flex items-center gap-2">{group.title}</span>
-                        <span className={`text-[11px] px-2.5 py-1 rounded-full font-bold ${group.badgeClass}`}>{group.tasks.length} งาน</span>
-                      </div>
-                      <div className={`divide-y ${group.dividerClass}`}>
-                        {group.tasks.map(task => (
-                          <div key={task.id} className="p-4 md:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4 bg-white/60 hover:bg-white transition-colors">
-                            <div className="flex gap-4 items-start flex-1 min-w-0">
-                              <div className={`w-10 h-10 rounded-full text-white flex items-center justify-center shadow-sm shrink-0 ${group.id === 'completed' ? 'bg-emerald-500' : group.id === 'in_progress' ? 'bg-amber-500' : 'bg-rose-500'}`}>
-                                {group.id === 'completed' ? <CheckCircle size={24} /> : group.id === 'in_progress' ? <AlertCircle size={24} /> : <AlertCircle size={24} />}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <h3 className="font-bold text-slate-800 text-base flex flex-wrap items-center gap-2">
-                                  <span className="truncate whitespace-normal">{task.title}</span>
-                                  <span className="text-xs font-normal text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200 whitespace-nowrap shrink-0">
-                                    รับผิดชอบ: {task.assigneeName || 'ไม่ระบุ'}
-                                  </span>
-                                </h3>
-                                <div className="flex flex-col mt-2">
-                                  <span className="text-[11px] text-slate-400 font-medium ml-0.5">วันที่มอบหมาย</span>
-                                  <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                                    <CalendarDays size={13} className="shrink-0" />
-                                    <span className="truncate whitespace-normal">{formatThaiDateShort(task.location)}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between xl:justify-end gap-4 md:gap-6 w-full xl:w-auto mt-2 xl:mt-0 shrink-0">
-                              <div className="flex flex-col">
-                                <span className="text-[11px] text-rose-400 font-medium ml-1">กำหนดเสร็จ</span>
-                                <div className="flex items-center gap-1.5 text-xs font-medium text-rose-600 bg-rose-50 px-2 py-1 rounded-md whitespace-nowrap shrink-0 mt-0.5">
-                                  <CalendarIcon size={13} className="shrink-0" />
-                                  <span>{formatThaiDateShort(task.time)}</span>
-                                </div>
-                              </div>
-                              {getStatusBadge(task.status)}
-                              {task.note && (
-                                <button onClick={() => setShowHistoryModal(task)} className="flex items-center gap-1 text-slate-500 hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded-md text-xs font-medium transition-colors">
-                                  <List size={12} /> ประวัติ
-                                </button>
-                              )}
-                              
-                              {isManagerMode ? (
-                                <div className="flex items-center gap-2">
-                                  <button 
-                                    onClick={() => {
-                                      setEditTaskData(task);
-                                      setShowEditModal(task.id);
-                                    }}
-                                    className="flex items-center gap-1 text-indigo-500 hover:bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                                  >
-                                    <Edit3 size={14} /> แก้ไข
-                                  </button>
-                                  <button 
-                                    onClick={() => handleToggleTrack(task.id)} 
-                                    className="flex items-center gap-1 text-slate-500 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                                  >
-                                    เลิกติดตาม
-                                  </button>
-                                  <button 
-                                    onClick={() => handleDeleteTask(task.id)} 
-                                    className="flex items-center gap-1 text-rose-500 hover:bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                                  >
-                                    <Trash2 size={14} /> ลบ
-                                  </button>
-                                </div>
-                              ) : (
-                                <>
-                                  {task.status === 'in_progress' && (
-                                    <button onClick={() => setShowUpdateModal(task.id)} className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-medium text-sm transition-colors shadow-sm whitespace-nowrap">
-                                      <Edit3 size={16} /> อัปเดตงาน
-                                    </button>
-                                  )}
-                                  {task.status === 'not_started' && (
-                                    <button onClick={() => handleStartTask(task.id)} className="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-medium text-sm transition-colors shadow-sm whitespace-nowrap">
-                                      <Play size={16} fill="currentColor" /> เริ่มงาน
-                                    </button>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                  {/* Card Footer: Status Switcher & Edit/Delete */}
+                  <div className="px-4 py-3 bg-white/80 border-t border-black/5 flex flex-wrap items-center justify-between gap-2">
+                    {/* Quick Status Buttons */}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleCycleStatus(note.id, "pending")}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-colors ${
+                          note.status === "pending"
+                            ? "bg-amber-500 text-white border-amber-500"
+                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                        }`}
+                      >
+                        รอทำ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCycleStatus(note.id, "in_progress")}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-colors ${
+                          note.status === "in_progress"
+                            ? "bg-[#1D4ED8] text-white border-[#1D4ED8]"
+                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                        }`}
+                      >
+                        กำลังติดตาม
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCycleStatus(note.id, "completed")}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-colors ${
+                          note.status === "completed"
+                            ? "bg-[#16A34A] text-white border-[#16A34A]"
+                            : "bg-white text-slate-600 border-slate-200 hover:bg-emerald-50"
+                        }`}
+                      >
+                        ✓ เสร็จแล้ว
+                      </button>
                     </div>
-                  ))}
-                  {trackedTasks.length === 0 && (
-                    <div className="py-8 text-center text-slate-400 font-medium">ไม่มีงานที่กำลังติดตาม</div>
-                  )}
+
+                    {/* Edit & Delete Actions */}
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditForm(note)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#F3E8F3] text-[#6B2169] border border-[#D5B3D5] text-[11px] font-bold cursor-pointer transition-colors"
+                      >
+                        <Edit3 size={12} /> แก้ไข
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteNote(note)}
+                        className="p-1.5 rounded-lg bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 cursor-pointer transition-colors"
+                        title="ลบโน้ตนี้"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })}
           </div>
-
-          {/* Right Column: Workflow & Actions (Hidden in Manager Mode) */}
-          {!isManagerMode && (
-            <div className="flex flex-col gap-6">
-              
-              {/* Workflow Guide */}
-              <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-                <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 mb-6">
-                  <CheckCircle size={20} className="text-slate-600" />
-                  ขั้นตอนการทำงาน
-                </h3>
-                
-                <div className="flex items-center justify-between mb-8 relative">
-                  <div className="absolute top-6 left-6 right-6 h-0.5 bg-slate-200 -z-10"></div>
-                  
-                  <div className="flex flex-col items-center gap-2 text-center w-1/4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center border-4 border-white shadow-sm shrink-0">
-                      <ClipboardList size={20} />
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-800 text-xs md:text-sm whitespace-nowrap">1. รับงาน</p>
-                      <p className="text-[10px] text-slate-500 leading-tight mt-0.5 hidden xl:block">ดูรายละเอียดงาน</p>
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-300 -mt-8 shrink-0" />
-                  
-                  <div className="flex flex-col items-center gap-2 text-center w-1/4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center border-4 border-white shadow-sm shrink-0">
-                      <Play size={18} fill="currentColor" />
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-800 text-xs md:text-sm whitespace-nowrap">2. เริ่มทำ</p>
-                      <p className="text-[10px] text-slate-500 leading-tight mt-0.5 hidden xl:block">กดเริ่มงาน</p>
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-300 -mt-8 shrink-0" />
-                  
-                  <div className="flex flex-col items-center gap-2 text-center w-1/4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center border-4 border-white shadow-sm shrink-0">
-                      <Camera size={20} />
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-800 text-xs md:text-sm whitespace-nowrap">3. ถ่ายรูป</p>
-                      <p className="text-[10px] text-slate-500 leading-tight mt-0.5 hidden xl:block">บันทึกผลทำงาน</p>
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-300 -mt-8 shrink-0" />
-                  
-                  <div className="flex flex-col items-center gap-2 text-center w-1/4">
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center border-4 border-white shadow-sm shrink-0">
-                      <Check size={22} strokeWidth={3} />
-                    </div>
-                    <div>
-                      <p className="font-bold text-slate-800 text-xs md:text-sm whitespace-nowrap">4. เสร็จสิ้น</p>
-                      <p className="text-[10px] text-slate-500 leading-tight mt-0.5 hidden xl:block">กดส่งงาน</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* How to use */}
-              <div className="bg-emerald-50 border border-emerald-100 rounded-2xl shadow-sm p-6 relative overflow-hidden">
-                <h3 className="text-base font-bold text-emerald-900 flex items-center gap-2 mb-4">
-                  <div className="bg-emerald-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">?</div>
-                  วิธีใช้งาน (ทำได้ง่ายๆ)
-                </h3>
-                
-                <div className="space-y-4 relative z-10 w-3/4">
-                  <div className="flex gap-3">
-                    <div className="bg-blue-200 text-blue-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">1</div>
-                    <p className="text-sm text-slate-700"><span className="font-bold">กดดูงาน</span> เลือกงานที่ได้รับมอบหมาย</p>
-                  </div>
-                  <div className="flex gap-3">
-                    <div className="bg-blue-200 text-blue-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">2</div>
-                    <p className="text-sm text-slate-700"><span className="font-bold">กดเริ่มงาน</span> เมื่อไปถึงหน้างาน</p>
-                  </div>
-                  <div className="flex gap-3">
-                    <div className="bg-blue-200 text-blue-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">3</div>
-                    <p className="text-sm text-slate-700"><span className="font-bold">เมื่อเสร็จให้กดส่งงาน</span> พร้อมแนบรูป (ถ้ามี)</p>
-                  </div>
-                </div>
-
-                <div className="absolute -right-4 -bottom-4 w-32 h-40 bg-emerald-100/50 rounded-tl-full flex items-center justify-center flex-col z-0">
-                   <div className="bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-2xl rounded-br-sm shadow-md mb-2 -ml-8 rotate-[-5deg]">
-                     ง่ายๆ<br/>แค่นี้ครับ!
-                   </div>
-                   <div className="w-16 h-16 bg-blue-100 rounded-full border-2 border-emerald-200 flex items-center justify-center text-2xl" title="PEA Worker">👷‍♂️</div>
-                </div>
-              </div>
-
-
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* --- MODALS --- */}
-      
-      {/* 1. Update/Submit Task Modal (Worker) */}
-      {showUpdateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                <Edit3 size={20} className="text-indigo-600" /> อัปเดตและส่งงาน
-              </h3>
-              <button onClick={() => setShowUpdateModal(null)} className="text-slate-400 hover:text-slate-600 hover:bg-slate-200 p-1 rounded-full transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto">
-              <form id="update-form" onSubmit={handleUpdateTask} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">สถานะงาน <span className="text-rose-500">*</span></label>
-                  <div className="flex gap-4">
-                    <label className="flex items-center gap-2 cursor-pointer bg-emerald-50 px-4 py-2 rounded-lg border border-emerald-100 flex-1 justify-center transition-colors hover:bg-emerald-100">
-                      <input type="radio" name="status" value="completed" checked={updateStatus === 'completed'} onChange={() => setUpdateStatus('completed')} className="text-emerald-500 focus:ring-emerald-500 w-4 h-4" />
-                      <span className="text-sm font-bold text-emerald-700">เสร็จแล้ว</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer bg-amber-50 px-4 py-2 rounded-lg border border-amber-100 flex-1 justify-center transition-colors hover:bg-amber-100">
-                      <input type="radio" name="status" value="not_completed" checked={updateStatus === 'not_completed'} onChange={() => setUpdateStatus('not_completed')} className="text-amber-500 focus:ring-amber-500 w-4 h-4" />
-                      <span className="text-sm font-bold text-amber-700">ยังไม่เสร็จ</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer bg-rose-50 px-4 py-2 rounded-lg border border-rose-100 flex-1 justify-center transition-colors hover:bg-rose-100">
-                      <input type="radio" name="status" value="issue" checked={updateStatus === 'issue'} onChange={() => setUpdateStatus('issue')} className="text-rose-500 focus:ring-rose-500 w-4 h-4" />
-                      <span className="text-sm font-bold text-rose-700">รายงานปัญหา</span>
-                    </label>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">ผลการดำเนินงาน / ชี้แจงสาเหตุ <span className="text-rose-500">*</span></label>
-                  <textarea 
-                    required={updateStatus === 'not_completed' || updateStatus === 'issue'}
-                    value={updateNote}
-                    onChange={(e) => setUpdateNote(e.target.value)}
-                    placeholder="พิมพ์รายละเอียดการทำงาน หรือปัญหาที่ทำให้งานยังไม่เสร็จ..."
-                    rows={4}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none"
-                  ></textarea>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">แนบรูปภาพ (ออปชัน)</label>
-                  <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 flex flex-col items-center justify-center text-slate-400 hover:bg-slate-50 hover:text-indigo-500 transition-colors cursor-pointer">
-                    <Camera size={32} className="mb-2" />
-                    <span className="text-sm">คลิกเพื่ออัปโหลดรูปถ่ายหน้างาน</span>
-                  </div>
-                </div>
-              </form>
-            </div>
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3 bg-slate-50">
-              <button type="button" onClick={() => setShowUpdateModal(null)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">ยกเลิก</button>
-              <button type="submit" form="update-form" className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors shadow-sm">ส่งงาน</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Create Task Modal (Manager) */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                <Plus size={20} className="text-indigo-600" /> มอบหมายงานใหม่
-              </h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-600 hover:bg-slate-200 p-1 rounded-full transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto">
-              <form id="create-form" onSubmit={handleCreateTask} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">ชื่องาน <span className="text-rose-500">*</span></label>
-                  <input required value={newTask.title} onChange={e => setNewTask({...newTask, title: e.target.value})} type="text" placeholder="เช่น ตรวจสอบมิเตอร์..." className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">กำหนดเวลาเริ่มต้น <span className="text-rose-500">*</span></label>
-                  <input required value={newTask.location} onChange={e => setNewTask({...newTask, location: e.target.value})} type="datetime-local" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">กำหนดเวลาแล้วเสร็จ <span className="text-rose-500">*</span></label>
-                  <input required value={newTask.time} onChange={e => setNewTask({...newTask, time: e.target.value})} type="datetime-local" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">ผู้รับผิดชอบ <span className="text-rose-500">*</span></label>
-                  <select required value={newTask.assigneeName} onChange={e => setNewTask({...newTask, assigneeName: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="" disabled>-- เลือกผู้รับผิดชอบ --</option>
-                    {ASSIGNEES.map(a => <option key={a} value={a}>{a}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="flex items-center gap-2 cursor-pointer mt-2 p-3 border border-amber-200 bg-amber-50 rounded-lg">
-                    <input type="checkbox" checked={newTask.isTracked} onChange={e => setNewTask({...newTask, isTracked: e.target.checked})} className="w-4 h-4 text-amber-600 rounded focus:ring-amber-500 border-amber-300" />
-                    <span className="text-sm font-medium text-amber-900 flex items-center gap-1.5"><Megaphone size={16} /> ต้องการติดตามงานนี้เป็นพิเศษ (Track)</span>
-                  </label>
-                </div>
-              </form>
-            </div>
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3 bg-slate-50">
-              <button type="button" onClick={() => setShowCreateModal(false)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">ยกเลิก</button>
-              <button type="submit" form="create-form" className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm">สร้างและมอบหมาย</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Edit Task Modal (Manager) */}
-      {showEditModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                <Edit3 size={20} className="text-indigo-600" /> แก้ไขข้อมูลงาน
-              </h3>
-              <button onClick={() => setShowEditModal(null)} className="text-slate-400 hover:text-slate-600 hover:bg-slate-200 p-1 rounded-full transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto">
-              <form id="edit-form" onSubmit={handleSaveEdit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">ชื่องาน <span className="text-rose-500">*</span></label>
-                  <input required value={editTaskData.title || ''} onChange={e => setEditTaskData({...editTaskData, title: e.target.value})} type="text" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">กำหนดเวลาเริ่มต้น <span className="text-rose-500">*</span></label>
-                  <input required value={editTaskData.location || ''} onChange={e => setEditTaskData({...editTaskData, location: e.target.value})} type="datetime-local" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">กำหนดเวลาแล้วเสร็จ <span className="text-rose-500">*</span></label>
-                  <input required value={editTaskData.time || ''} onChange={e => setEditTaskData({...editTaskData, time: e.target.value})} type="datetime-local" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">ผู้รับผิดชอบ <span className="text-rose-500">*</span></label>
-                  <select required value={editTaskData.assigneeName || ''} onChange={e => setEditTaskData({...editTaskData, assigneeName: e.target.value})} className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="" disabled>-- เลือกผู้รับผิดชอบ --</option>
-                    {ASSIGNEES.map(a => <option key={a} value={a}>{a}</option>)}
-                  </select>
-                </div>
-              </form>
-            </div>
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3 bg-slate-50">
-              <button type="button" onClick={() => setShowEditModal(null)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">ยกเลิก</button>
-              <button type="submit" form="edit-form" className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors shadow-sm flex items-center gap-2">
-                <Save size={16} /> บันทึกการแก้ไข
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. History Modal */}
-      {showHistoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="font-bold text-slate-800 text-lg flex items-center gap-2">
-                <List size={20} className="text-indigo-600" /> ประวัติการรายงานผล
-              </h3>
-              <button onClick={() => setShowHistoryModal(null)} className="text-slate-400 hover:text-slate-600 hover:bg-slate-200 p-1 rounded-full transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto space-y-4">
-              {(() => {
-                let historyData: any[] = [];
-                try {
-                  historyData = showHistoryModal.note ? JSON.parse(showHistoryModal.note) : [];
-                  if (!Array.isArray(historyData)) {
-                    historyData = [{ timestamp: 'ข้อมูลเก่า', status: 'unknown', note: showHistoryModal.note, by: 'Unknown' }];
-                  }
-                } catch (e) {
-                  historyData = [{ timestamp: 'ข้อมูลเก่า', status: 'unknown', note: showHistoryModal.note, by: 'Unknown' }];
-                }
-                
-                if (historyData.length === 0) {
-                  return <div className="text-center text-slate-400 py-4">ไม่มีประวัติการอัปเดต</div>;
-                }
-                
-                return historyData.map((h, i) => (
-                  <div key={i} className="border-l-2 border-indigo-200 pl-4 pb-4 relative">
-                    <div className="absolute w-3 h-3 bg-indigo-500 rounded-full -left-[7px] top-1"></div>
-                    <div className="flex justify-between items-start mb-1">
-                      <span className="font-bold text-sm text-slate-700">{h.by}</span>
-                      <span className="text-xs text-slate-400">{h.timestamp.includes('Z') ? new Date(h.timestamp).toLocaleString('th-TH') : h.timestamp}</span>
-                    </div>
-                    <div className="mb-2">{getStatusBadge(h.status)}</div>
-                    <p className="text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">{h.note}</p>
-                  </div>
-                ));
-              })()}
-            </div>
-            <div className="px-6 py-4 border-t border-slate-100 flex justify-end bg-slate-50">
-              <button onClick={() => setShowHistoryModal(null)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">ปิดหน้าต่าง</button>
-            </div>
-          </div>
-        </div>
-      )}
-
+        )}
+      </main>
     </div>
   );
 }

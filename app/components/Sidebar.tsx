@@ -171,7 +171,7 @@ export default function Sidebar() {
                 {canAccessRestricted && (
                   <Link href="/my-tasks" className={`nav-item ${pathname === "/my-tasks" ? "active" : ""}`}>
                     <ClipboardList size={20} />
-                    <span>มอบหมายและติดตามงาน</span>
+                    <span>ช่วยเตือนงานสำคัญ (โน้ต Admin)</span>
                   </Link>
                 )}
                 <Link href="/outage" className={`nav-item ${pathname === "/outage" ? "active" : ""}`}>
