@@ -19,18 +19,17 @@ import {
   User,
   ChevronDown,
   ChevronRight,
-  Flame,
   Cpu,
   Zap,
   Crosshair,
   Radio,
-  Shield,
 } from "lucide-react";
 
 type NotePriority = "urgent" | "important" | "normal";
 type NoteStatus = "pending" | "in_progress" | "completed";
-// 4 Hero Armor Themes (Backward-compatible keys: purple=IronMan, blue=CaptainAmerica, orange=SpiderMan, green=JarvisShield)
-type NoteColorTheme = "purple" | "blue" | "green" | "orange";
+// 6 Avengers Hero Themes (includes legacy keys so existing notes map seamlessly)
+// purple = Iron Man, blue = Captain America, orange = Spider-Man, cyan = Thor, green = Hulk, mystic = Doctor Strange
+type NoteColorTheme = "purple" | "blue" | "orange" | "cyan" | "green" | "mystic";
 
 interface NoteChecklistItem {
   id: string;
@@ -55,9 +54,10 @@ interface AdminReminderNote {
   updatedAt: string;
 }
 
-// ============================================================================
-// CUSTOM MARVEL HERO EMBLEM SVGs (IRON MAN • CAPTAIN AMERICA • SPIDER-MAN)
-// ============================================================================
+// =========================================================================================
+// CUSTOM MARVEL AVENGERS 6-HERO EMBLEM SVGs
+// (1. IRON MAN • 2. CAPTAIN AMERICA • 3. SPIDER-MAN • 4. THOR • 5. HULK • 6. DOCTOR STRANGE)
+// =========================================================================================
 
 // 1. Iron Man Mark LXXXV Helmet SVG
 const IronManHelmetSVG = ({ size = 34 }: { size?: number }) => (
@@ -97,15 +97,10 @@ const IronManHelmetSVG = ({ size = 34 }: { size?: number }) => (
 // 2. Captain America Vibranium Shield SVG
 const CaptainAmericaShieldSVG = ({ size = 34 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* Outer Red Ring */}
     <circle cx="32" cy="32" r="28" fill="url(#capRed)" stroke="#E2E8F0" strokeWidth="2" />
-    {/* Silver/White Ring */}
     <circle cx="32" cy="32" r="21.5" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1" />
-    {/* Inner Red Ring */}
     <circle cx="32" cy="32" r="15.5" fill="url(#capRed)" />
-    {/* Center Cobalt Blue Circle */}
     <circle cx="32" cy="32" r="10.5" fill="url(#capBlue)" stroke="#E2E8F0" strokeWidth="1.2" />
-    {/* 5-Point White Star */}
     <polygon
       points="32,22.5 34.4,28.8 41.1,29.1 35.8,33.2 37.6,39.7 32,35.9 26.4,39.7 28.2,33.2 22.9,29.1 29.6,28.8"
       fill="#FFFFFF"
@@ -124,20 +119,17 @@ const CaptainAmericaShieldSVG = ({ size = 34 }: { size?: number }) => (
   </svg>
 );
 
-// 3. Spider-Man Mask & Web SVG (Iron Spider Gold/Red/Blue Accent)
+// 3. Spider-Man Mask & Web SVG
 const SpiderManMaskSVG = ({ size = 34 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* Head Base */}
     <path
       d="M32 6C19 6 12 16 12 29C12 43 21 57 32 58C43 57 52 43 52 29C52 16 45 6 32 6Z"
       fill="url(#spideyRed)"
       stroke="#1E3A8A"
       strokeWidth="2.2"
     />
-    {/* Subtle Web Lines */}
     <path d="M32 6V58M12 29H52M17 14L47 46M47 14L17 46" stroke="#7F1D1D" strokeWidth="1.1" strokeOpacity="0.65" />
     <ellipse cx="32" cy="30" rx="12" ry="15" stroke="#7F1D1D" strokeWidth="1.1" strokeOpacity="0.6" />
-    {/* Left Spider Eye (Bold Black Rim + White Lens) */}
     <path
       d="M16 25C17 19 24 21 29 29C25 34 16 33 16 25Z"
       fill="#FFFFFF"
@@ -145,7 +137,6 @@ const SpiderManMaskSVG = ({ size = 34 }: { size?: number }) => (
       strokeWidth="3.2"
       strokeLinejoin="round"
     />
-    {/* Right Spider Eye */}
     <path
       d="M48 25C47 19 40 21 35 29C39 34 48 33 48 25Z"
       fill="#FFFFFF"
@@ -163,16 +154,151 @@ const SpiderManMaskSVG = ({ size = 34 }: { size?: number }) => (
   </svg>
 );
 
-// 4. Arc Reactor SVG
-const ArcReactorSVG = ({ size = 32 }: { size?: number }) => (
+// 4. Thor Mjolnir Hammer & Thunder Lightning SVG
+const ThorMjolnirSVG = ({ size = 34 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="32" cy="32" r="28" fill="#0C4A6E" stroke="#38BDF8" strokeWidth="2.5" />
-    <circle cx="32" cy="32" r="22" stroke="#7DD3FC" strokeWidth="2" strokeDasharray="6 4" />
-    <circle cx="32" cy="32" r="15" fill="#0284C7" stroke="#E0F2FE" strokeWidth="2" />
-    <polygon points="32,46 19,24 45,24" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="1.8" strokeLinejoin="round" />
-    <circle cx="32" cy="31" r="5" fill="#FFFFFF" />
+    {/* Electric Aura Circle */}
+    <circle cx="32" cy="32" r="27" fill="#082F49" stroke="#38BDF8" strokeWidth="2" />
+    {/* Lightning Bolts */}
+    <path d="M15 18L22 26L17 29L24 38" stroke="#7DD3FC" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M49 16L43 24L47 27L40 37" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    {/* Hammer Handle */}
+    <rect x="29" y="31" width="6" height="22" rx="2" fill="#78350F" stroke="#FBBF24" strokeWidth="1.5" />
+    <circle cx="32" cy="54" r="3" fill="#F59E0B" />
+    {/* Mjolnir Metallic Head */}
+    <polygon
+      points="14,15 20,11 44,11 50,15 50,29 44,32 20,32 14,29"
+      fill="url(#thorSteel)"
+      stroke="#E0F2FE"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    />
+    {/* Asgardian Rune Engraving + Center Lightning */}
+    <polygon points="34,14 27,22 33,22 29,29 38,20 32,20" fill="#38BDF8" />
+    <defs>
+      <linearGradient id="thorSteel" x1="14" y1="11" x2="50" y2="32" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#E2E8F0" />
+        <stop offset="0.5" stopColor="#94A3B8" />
+        <stop offset="1" stopColor="#475569" />
+      </linearGradient>
+    </defs>
   </svg>
 );
+
+// 5. Hulk Gamma Smash Fist / Radiation Emblem SVG
+const HulkGammaSVG = ({ size = 34 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    {/* Outer Gamma Core */}
+    <circle cx="32" cy="32" r="27" fill="#14532D" stroke="#4ADE80" strokeWidth="2.5" />
+    {/* Purple Smash Energy Ring */}
+    <circle cx="32" cy="32" r="21" stroke="#A855F7" strokeWidth="2" strokeDasharray="5 3" />
+    {/* Gamma Fist / Power Knuckles */}
+    <path
+      d="M18 28C18 22 22 18 27 18H39C44 18 47 22 47 28V38C47 43 42 47 36 47H25C20 47 18 43 18 38V28Z"
+      fill="url(#hulkGreen)"
+      stroke="#DCFCE7"
+      strokeWidth="2"
+    />
+    {/* Finger Knuckle Lines */}
+    <path d="M25 18V27M32 18V27M39 18V27" stroke="#14532D" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M22 33H43" stroke="#14532D" strokeWidth="2.2" strokeLinecap="round" />
+    <defs>
+      <linearGradient id="hulkGreen" x1="18" y1="18" x2="47" y2="47" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#4ADE80" />
+        <stop offset="0.5" stopColor="#16A34A" />
+        <stop offset="1" stopColor="#15803D" />
+      </linearGradient>
+    </defs>
+  </svg>
+);
+
+// 6. Doctor Strange Eye of Agamotto & Eldritch Mandala SVG
+const DoctorStrangeEyeSVG = ({ size = 34 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    {/* Mystic Sanctum Circle */}
+    <circle cx="32" cy="32" r="27" fill="#3B0764" stroke="#F59E0B" strokeWidth="2.2" />
+    {/* Sacred Geometry Square Overlay */}
+    <rect
+      x="15"
+      y="15"
+      width="34"
+      height="34"
+      transform="rotate(45 32 32)"
+      stroke="#FBBF24"
+      strokeWidth="1.5"
+      strokeOpacity="0.8"
+    />
+    <rect x="16" y="16" width="32" height="32" stroke="#F59E0B" strokeWidth="1.3" strokeOpacity="0.7" />
+    {/* Golden Eye of Agamotto Frame */}
+    <path
+      d="M11 32C17 21 24 18 32 18C40 18 47 21 53 32C47 43 40 46 32 46C24 46 17 43 11 32Z"
+      fill="url(#agamottoGold)"
+      stroke="#FEF08A"
+      strokeWidth="1.8"
+    />
+    {/* Time Stone Glowing Green Core */}
+    <circle cx="32" cy="32" r="7.5" fill="#10B981" stroke="#A7F3D0" strokeWidth="2" />
+    <circle cx="32" cy="32" r="3" fill="#ECFDF5" />
+    <defs>
+      <linearGradient id="agamottoGold" x1="11" y1="18" x2="53" y2="46" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#F59E0B" />
+        <stop offset="0.5" stopColor="#B45309" />
+        <stop offset="1" stopColor="#78350F" />
+      </linearGradient>
+    </defs>
+  </svg>
+);
+
+const HERO_THEME_OPTIONS: {
+  id: NoteColorTheme;
+  shortLabel: string;
+  fullLabel: string;
+  pillBg: string;
+  renderIcon: (size?: number) => React.ReactNode;
+}[] = [
+  {
+    id: "purple",
+    shortLabel: "🦾 Iron Man",
+    fullLabel: "Iron Man (เกราะแดง-ทอง MK-85)",
+    pillBg: "bg-[#B91C1C]",
+    renderIcon: (s = 18) => <IronManHelmetSVG size={s} />,
+  },
+  {
+    id: "blue",
+    shortLabel: "🛡️ Captain",
+    fullLabel: "Captain America (โล่ไวเบรเนียม)",
+    pillBg: "bg-[#1D4ED8]",
+    renderIcon: (s = 18) => <CaptainAmericaShieldSVG size={s} />,
+  },
+  {
+    id: "orange",
+    shortLabel: "🕷️ Spider-Man",
+    fullLabel: "Spider-Man (สไปเดอร์เซนส์)",
+    pillBg: "bg-[#EA580C]",
+    renderIcon: (s = 18) => <SpiderManMaskSVG size={s} />,
+  },
+  {
+    id: "cyan",
+    shortLabel: "⚡ Thor",
+    fullLabel: "Thor (ค้อนโยเนียร์ & สายฟ้า)",
+    pillBg: "bg-[#0284C7]",
+    renderIcon: (s = 18) => <ThorMjolnirSVG size={s} />,
+  },
+  {
+    id: "green",
+    shortLabel: "👊 Hulk",
+    fullLabel: "Hulk (พลังแกมมาสีเขียว)",
+    pillBg: "bg-[#15803D]",
+    renderIcon: (s = 18) => <HulkGammaSVG size={s} />,
+  },
+  {
+    id: "mystic",
+    shortLabel: "🔮 Dr.Strange",
+    fullLabel: "Doctor Strange (ดวงตาอากาม็อตโต้)",
+    pillBg: "bg-[#6B2169]",
+    renderIcon: (s = 18) => <DoctorStrangeEyeSVG size={s} />,
+  },
+];
 
 const STORAGE_KEY_ADMIN_NOTES = "pea_admin_personal_notes_v1";
 const STORAGE_KEY_ADMIN_SCRATCHPAD = "pea_admin_quick_scratchpad_v1";
@@ -278,7 +404,7 @@ const DEFAULT_ADMIN_NOTES: AdminReminderNote[] = [
     category: "งานเร่งด่วน / ผู้บริหารสั่งการ",
     priority: "urgent",
     status: "in_progress",
-    colorTheme: "purple",
+    colorTheme: "cyan",
     isPinned: true,
     dueDate: "",
     relatedPerson: "กิตติพิชญ์ ประกอบทรัพย์",
@@ -361,7 +487,7 @@ export default function AdminPersonalReminderNotesPage() {
   const [isPersonalBarExpanded, setIsPersonalBarExpanded] = useState<boolean>(true);
   const [quickPersonalTitle, setQuickPersonalTitle] = useState<string>("");
   const [quickPersonalContent, setQuickPersonalContent] = useState<string>("");
-  const [quickPersonalColor, setQuickPersonalColor] = useState<NoteColorTheme>("purple");
+  const [quickPersonalColor, setQuickPersonalColor] = useState<NoteColorTheme>("mystic");
   const [quickPersonalPin, setQuickPersonalPin] = useState<boolean>(true);
   const [scratchpadText, setScratchpadText] = useState<string>("");
 
@@ -746,11 +872,11 @@ export default function AdminPersonalReminderNotesPage() {
       });
   }, [notes, selectedCategory, filterTab, searchQuery]);
 
-  // Avengers Trinity Card Theme (Eye-Friendly Daylight Pastels + Hero Emblem + Crisp Navy Typography)
+  // 6-HERO CARD THEME ENGINE (Eye-Friendly Daylight Pastels + Hero Emblem + Crisp Navy Typography)
   const getHeroArmorTheme = (theme: NoteColorTheme, isCompleted: boolean) => {
     if (isCompleted) {
       return {
-        heroCode: "S.H.I.E.L.D. • ARCHIVED",
+        heroCode: "AVENGERS • ARCHIVED",
         heroIcon: <CheckCircle2 size={20} className="text-slate-500" />,
         cardBg: "bg-[#F8FAFC]",
         cardBorder: "border-slate-300",
@@ -761,7 +887,7 @@ export default function AdminPersonalReminderNotesPage() {
       };
     }
     switch (theme) {
-      case "purple": // IRON MAN (Mark LXXXV Crimson & Gold)
+      case "purple": // 1. IRON MAN (Mark LXXXV Crimson & Gold)
         return {
           heroCode: "IRON MAN • MK-85",
           heroIcon: <IronManHelmetSVG size={24} />,
@@ -772,7 +898,7 @@ export default function AdminPersonalReminderNotesPage() {
           headerBadge: "bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]",
           accentText: "text-[#B91C1C]",
         };
-      case "blue": // CAPTAIN AMERICA (Vibranium Shield Cobalt Blue & Star Red)
+      case "blue": // 2. CAPTAIN AMERICA (Vibranium Shield Cobalt Blue & Star Red)
         return {
           heroCode: "CAPTAIN AMERICA • SHIELD",
           heroIcon: <CaptainAmericaShieldSVG size={24} />,
@@ -783,7 +909,7 @@ export default function AdminPersonalReminderNotesPage() {
           headerBadge: "bg-[#DBEAFE] text-[#1E3A8A] border border-[#93C5FD]",
           accentText: "text-[#1D4ED8]",
         };
-      case "orange": // SPIDER-MAN (Iron Spider Scarlet Red, Web Navy & Gold)
+      case "orange": // 3. SPIDER-MAN (Iron Spider Scarlet Red, Web Navy & Gold)
         return {
           heroCode: "SPIDER-MAN • IRON SPIDER",
           heroIcon: <SpiderManMaskSVG size={24} />,
@@ -794,16 +920,38 @@ export default function AdminPersonalReminderNotesPage() {
           headerBadge: "bg-[#FEF3C7] text-[#9A3412] border border-[#FCD34D]",
           accentText: "text-[#C2410C]",
         };
-      case "green": // J.A.R.V.I.S. / AVENGERS VERIFIED (Emerald Tactical)
+      case "cyan": // 4. THOR (Mjolnir Asgardian Thunder Cyan & Storm Silver)
         return {
-          heroCode: "J.A.R.V.I.S. • TACTICAL",
-          heroIcon: <ArcReactorSVG size={23} />,
+          heroCode: "THOR • GOD OF THUNDER",
+          heroIcon: <ThorMjolnirSVG size={24} />,
+          cardBg: "bg-[#F0F9FF]",
+          cardBorder: "border-[#7DD3FC] hover:border-[#0284C7]",
+          topArmorStrip: "bg-gradient-to-r from-[#082F49] via-[#0284C7] to-[#38BDF8]",
+          leftAccentStrip: "bg-gradient-to-b from-[#0284C7] to-[#475569]",
+          headerBadge: "bg-[#E0F2FE] text-[#075985] border border-[#7DD3FC]",
+          accentText: "text-[#0369A1]",
+        };
+      case "green": // 5. HULK (Gamma Smash Emerald Green & Purple Accent)
+        return {
+          heroCode: "HULK • GAMMA SMASH",
+          heroIcon: <HulkGammaSVG size={24} />,
           cardBg: "bg-[#ECFDF5]",
-          cardBorder: "border-[#A7F3D0] hover:border-[#059669]",
-          topArmorStrip: "bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981]",
-          leftAccentStrip: "bg-[#059669]",
-          headerBadge: "bg-[#D1FAE5] text-[#065F46] border border-[#6EE7B7]",
-          accentText: "text-[#047857]",
+          cardBorder: "border-[#86EFAC] hover:border-[#16A34A]",
+          topArmorStrip: "bg-gradient-to-r from-[#14532D] via-[#16A34A] to-[#7E22CE]",
+          leftAccentStrip: "bg-gradient-to-b from-[#16A34A] to-[#581C87]",
+          headerBadge: "bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]",
+          accentText: "text-[#15803D]",
+        };
+      case "mystic": // 6. DOCTOR STRANGE (Sanctum Mystic Plum Purple, Eldritch Gold & Time Stone Green)
+        return {
+          heroCode: "DR.STRANGE • AGAMOTTO",
+          heroIcon: <DoctorStrangeEyeSVG size={24} />,
+          cardBg: "bg-[#F8F1F8]",
+          cardBorder: "border-[#E2CBE2] hover:border-[#6B2169]",
+          topArmorStrip: "bg-gradient-to-r from-[#4A154B] via-[#D97706] to-[#059669]",
+          leftAccentStrip: "bg-gradient-to-b from-[#6B2169] to-[#D97706]",
+          headerBadge: "bg-[#F3E8F3] text-[#6B2169] border border-[#D5B3D5]",
+          accentText: "text-[#6B2169]",
         };
     }
   };
@@ -817,19 +965,16 @@ export default function AdminPersonalReminderNotesPage() {
         <TopBar title="AVENGERS COMMAND • โปรแกรมช่วยเตือนงานสำคัญ (เฉพาะ Admin)" />
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="bg-white rounded-3xl border border-slate-200 p-8 max-w-md w-full text-center space-y-4 shadow-sm">
-            <div className="flex items-center justify-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-[#FFF5F5] border border-[#FECACA] flex items-center justify-center">
-                <IronManHelmetSVG size={38} />
-              </div>
-              <div className="w-16 h-16 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center">
-                <CaptainAmericaShieldSVG size={44} />
-              </div>
-              <div className="w-14 h-14 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center">
-                <SpiderManMaskSVG size={38} />
-              </div>
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <IronManHelmetSVG size={34} />
+              <CaptainAmericaShieldSVG size={36} />
+              <SpiderManMaskSVG size={34} />
+              <ThorMjolnirSVG size={34} />
+              <HulkGammaSVG size={34} />
+              <DoctorStrangeEyeSVG size={34} />
             </div>
             <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black tracking-widest bg-[#1E3A8A] text-[#FEF08A]">
-              AVENGERS PROTOCOL • ADMIN ONLY
+              AVENGERS ASSEMBLE PROTOCOL • ADMIN ONLY
             </div>
             <h2 className="text-xl font-extrabold text-[#0F172A]">สงวนสิทธิ์เฉพาะผู้ดูแลระบบ (Admin)</h2>
             <p className="text-xs text-slate-600 leading-relaxed">
@@ -844,63 +989,90 @@ export default function AdminPersonalReminderNotesPage() {
 
   return (
     <div className="min-h-screen bg-[#EEF2F6] flex flex-col font-sans text-[#0F172A]">
-      <TopBar title="โปรแกรมช่วยเตือนงานสำคัญ & สมุดโน้ตส่วนตัว (AVENGERS TRINITY • ADMIN)" />
+      <TopBar title="โปรแกรมช่วยเตือนงานสำคัญ & สมุดโน้ตส่วนตัว (AVENGERS 6-HERO EDITION • ADMIN)" />
 
-      {/* AVENGERS TRINITY COMMAND HEADER (IRON MAN • CAPTAIN AMERICA • SPIDER-MAN) */}
-      <header className="bg-gradient-to-r from-[#450A0A] via-[#0F172A] to-[#172554] border-b-2 border-[#F59E0B] px-6 py-3.5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sticky top-0 z-20 shadow-sm">
-        <div className="flex items-center gap-4 flex-wrap sm:flex-nowrap">
-          {/* Trio Hero Badges: Iron Man + Captain America Shield + Spider-Man */}
-          <div className="flex items-center -space-x-2 shrink-0">
+      {/* AVENGERS 6-HERO COMMAND HEADER (IRON MAN • CAPTAIN AMERICA • SPIDER-MAN • THOR • HULK • DOCTOR STRANGE) */}
+      <header className="bg-gradient-to-r from-[#3B0A11] via-[#0F172A] to-[#240A35] border-b-2 border-[#F59E0B] px-6 py-3.5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 sticky top-0 z-20 shadow-sm">
+        <div className="flex items-center gap-4 flex-wrap">
+          {/* 6 Hero Badges Showcase */}
+          <div className="flex items-center -space-x-1.5 shrink-0">
             <div
-              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#991B1B] to-[#450A0A] border-2 border-[#FBBF24] flex items-center justify-center shadow-md z-10"
+              className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#991B1B] to-[#450A0A] border-2 border-[#FBBF24] flex items-center justify-center shadow-md z-10 hover:scale-110 transition-transform"
               title="Iron Man (Mark LXXXV)"
             >
-              <IronManHelmetSVG size={34} />
+              <IronManHelmetSVG size={30} />
             </div>
             <div
-              className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#1E3A8A] to-[#0F172A] border-2 border-white flex items-center justify-center shadow-lg z-20"
+              className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1E3A8A] to-[#0F172A] border-2 border-white flex items-center justify-center shadow-md z-20 hover:scale-110 transition-transform"
               title="Captain America (Vibranium Shield)"
             >
-              <CaptainAmericaShieldSVG size={36} />
+              <CaptainAmericaShieldSVG size={31} />
             </div>
             <div
-              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#1E3A8A] border-2 border-[#38BDF8] flex items-center justify-center shadow-md z-10"
+              className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#1E3A8A] border-2 border-[#38BDF8] flex items-center justify-center shadow-md z-30 hover:scale-110 transition-transform"
               title="Spider-Man (Iron Spider)"
             >
-              <SpiderManMaskSVG size={34} />
+              <SpiderManMaskSVG size={30} />
+            </div>
+            <div
+              className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#082F49] to-[#0284C7] border-2 border-[#7DD3FC] flex items-center justify-center shadow-md z-30 hover:scale-110 transition-transform"
+              title="Thor (Mjolnir & God of Thunder)"
+            >
+              <ThorMjolnirSVG size={30} />
+            </div>
+            <div
+              className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#14532D] to-[#16A34A] border-2 border-[#86EFAC] flex items-center justify-center shadow-md z-20 hover:scale-110 transition-transform"
+              title="Hulk (Gamma Smash)"
+            >
+              <HulkGammaSVG size={30} />
+            </div>
+            <div
+              className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#4A154B] to-[#3B0764] border-2 border-[#F59E0B] flex items-center justify-center shadow-md z-10 hover:scale-110 transition-transform"
+              title="Doctor Strange (Eye of Agamotto)"
+            >
+              <DoctorStrangeEyeSVG size={30} />
             </div>
           </div>
 
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-[#7F1D1D] text-[#FDE047] border border-[#F59E0B]/60">
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-black tracking-wider bg-[#7F1D1D] text-[#FDE047] border border-[#F59E0B]/60">
                 🦾 IRON MAN
               </span>
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-[#1E3A8A] text-white border border-sky-300/50">
-                🛡️ CAPTAIN AMERICA
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-black tracking-wider bg-[#1E3A8A] text-white border border-sky-300/50">
+                🛡️ CAPTAIN
               </span>
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-[#991B1B] text-sky-200 border border-red-400/50">
-                🕷️ SPIDER-MAN
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-black tracking-wider bg-[#991B1B] text-sky-200 border border-red-400/50">
+                🕷️ SPIDEY
               </span>
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-500/40 inline-flex items-center gap-1">
-                <Radio size={11} className="text-emerald-400" />
-                ADMIN ONLY
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-black tracking-wider bg-[#0C4A6E] text-[#7DD3FC] border border-sky-400/50">
+                ⚡ THOR
+              </span>
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-black tracking-wider bg-[#14532D] text-[#86EFAC] border border-emerald-400/50">
+                👊 HULK
+              </span>
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-black tracking-wider bg-[#4A154B] text-[#FDE047] border border-amber-400/50">
+                🔮 DR.STRANGE
+              </span>
+              <span className="px-2 py-0.5 rounded-md text-[9.5px] font-extrabold bg-slate-900 text-amber-300 border border-amber-500/40 inline-flex items-center gap-1">
+                <Radio size={10} className="text-emerald-400" />
+                เฉพาะ ADMIN
               </span>
             </div>
             <h1 className="text-lg md:text-xl font-extrabold text-white tracking-tight mt-1 flex items-center gap-2 flex-wrap">
               <span>โปรแกรมช่วยเตือนงานสำคัญ & สมุดจดโน้ตส่วนตัว Admin</span>
-              <span className="text-xs font-extrabold text-[#FBBF24]">(AVENGERS TRINITY EDITION)</span>
+              <span className="text-xs font-extrabold text-[#FBBF24]">(AVENGERS ASSEMBLE EDITION)</span>
             </h1>
             <p className="text-xs text-slate-300 mt-0.5">
-              รวมพลัง 3 ฮีโร่บนโทนสี Daylight ถนอมสายตา • อ่านง่าย คมชัด สำหรับจดโน้ตและติดตามงานสำคัญของหัวหน้างาน
+              รวมพลัง 6 ฮีโร่มาร์เวลบนโทนสี Daylight ถนอมสายตา • อ่านง่าย คมชัด เลือกฮีโร่ประจำการ์ดโน้ตได้ทั้ง 6 ตัวละคร
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="px-3 py-1.5 rounded-xl bg-slate-800/90 border border-sky-400/30 flex items-center gap-2 text-xs font-bold text-sky-200">
-            <ArcReactorSVG size={19} />
-            <span>{isSyncing ? "กำลังซิงค์ข้อมูล..." : "J.A.R.V.I.S. บันทึกอัตโนมัติ"}</span>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="px-3 py-1.5 rounded-xl bg-slate-800/90 border border-amber-400/40 flex items-center gap-2 text-xs font-bold text-amber-200">
+            <DoctorStrangeEyeSVG size={20} />
+            <span>{isSyncing ? "กำลังซิงค์ข้อมูล..." : "บันทึกข้อมูลอัตโนมัติ"}</span>
           </div>
 
           <button
@@ -912,7 +1084,7 @@ export default function AdminPersonalReminderNotesPage() {
                 openCreateForm();
               }
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#1D4ED8] hover:opacity-95 text-white text-xs md:text-sm font-extrabold border border-[#FBBF24] cursor-pointer transition-all shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] via-[#6B2169] to-[#1D4ED8] hover:opacity-95 text-white text-xs md:text-sm font-extrabold border border-[#FBBF24] cursor-pointer transition-all shadow-sm"
           >
             <Plus size={17} /> จดโน้ต / เพิ่มภารกิจสำคัญใหม่
           </button>
@@ -937,7 +1109,7 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
         )}
 
-        {/* 1. HERO TELEMETRY KPI CARDS (Iron Man • Spider-Man • Captain America • J.A.R.V.I.S.) */}
+        {/* 1. HERO TELEMETRY KPI CARDS (4 KPI Cards featuring the Heroes) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* Card 1: IRON MAN = โน้ตปักหมุด */}
           <div
@@ -968,7 +1140,7 @@ export default function AdminPersonalReminderNotesPage() {
             </div>
           </div>
 
-          {/* Card 2: SPIDER-MAN (Peter Tingle / Spidey-Sense) = งานเร่งด่วน */}
+          {/* Card 2: THOR & SPIDER-MAN = งานเร่งด่วนสายฟ้าฟาด */}
           <div
             onClick={() => setFilterTab(filterTab === "URGENT" ? "ALL" : "URGENT")}
             className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
@@ -977,19 +1149,19 @@ export default function AdminPersonalReminderNotesPage() {
                 : "border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7]/80"
             }`}
           >
-            <div className="w-16 bg-gradient-to-b from-[#DC2626] via-[#B91C1C] to-[#1E3A8A] flex items-center justify-center shrink-0">
-              <SpiderManMaskSVG size={35} />
+            <div className="w-16 bg-gradient-to-b from-[#082F49] via-[#0284C7] to-[#EA580C] flex items-center justify-center shrink-0">
+              <ThorMjolnirSVG size={36} />
             </div>
             <div className="p-3.5 flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-[#9A3412]">SPIDEY-SENSE • งานเร่งด่วน</span>
-                <span className="text-[9.5px] font-mono font-bold text-[#C2410C] bg-white px-1.5 py-0.2 rounded border border-[#FDE68A]">
-                  ALERT!
+                <span className="text-[11px] font-extrabold text-[#9A3412]">THOR THUNDER • งานเร่งด่วน</span>
+                <span className="text-[9.5px] font-mono font-bold text-[#0369A1] bg-white px-1.5 py-0.2 rounded border border-[#BAE6FD]">
+                  MJOLNIR
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mt-0.5">
                 <span className="text-2xl font-black text-[#0F172A]">{stats.urgentCount}</span>
-                <span className="text-xs font-bold text-[#9A3412]">รายการต้องเร่งรัด</span>
+                <span className="text-xs font-bold text-[#9A3412]">รายการด่วนสายฟ้าฟาด</span>
               </div>
               <p className="text-[11px] text-slate-600 mt-0.5 truncate">คลิกเพื่อกรองเฉพาะภารกิจด่วนที่สุด</p>
             </div>
@@ -1022,60 +1194,60 @@ export default function AdminPersonalReminderNotesPage() {
             </div>
           </div>
 
-          {/* Card 4: J.A.R.V.I.S. Arc Reactor = ติดตามเสร็จสิ้นแล้ว */}
+          {/* Card 4: HULK GAMMA SMASH = ติดตามเสร็จสิ้นแล้ว */}
           <div
             onClick={() => setFilterTab(filterTab === "COMPLETED" ? "ALL" : "COMPLETED")}
             className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
               filterTab === "COMPLETED"
-                ? "border-[#059669] bg-[#D1FAE5] ring-2 ring-[#059669]/20"
-                : "border-[#A7F3D0] bg-[#ECFDF5] hover:bg-[#D1FAE5]/80"
+                ? "border-[#16A34A] bg-[#DCFCE7] ring-2 ring-[#16A34A]/20"
+                : "border-[#86EFAC] bg-[#ECFDF5] hover:bg-[#DCFCE7]/80"
             }`}
           >
-            <div className="w-16 bg-gradient-to-b from-[#059669] to-[#047857] flex items-center justify-center shrink-0">
-              <ArcReactorSVG size={35} />
+            <div className="w-16 bg-gradient-to-b from-[#15803D] to-[#14532D] flex items-center justify-center shrink-0">
+              <HulkGammaSVG size={36} />
             </div>
             <div className="p-3.5 flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-[#065F46]">AVENGERS • เสร็จสิ้นแล้ว</span>
-                <span className="text-[9.5px] font-mono font-bold text-[#047857] bg-white px-1.5 py-0.2 rounded border border-[#A7F3D0]">
-                  CLEARED
+                <span className="text-[11px] font-extrabold text-[#14532D]">HULK SMASH • เสร็จสิ้นแล้ว</span>
+                <span className="text-[9.5px] font-mono font-bold text-[#15803D] bg-white px-1.5 py-0.2 rounded border border-[#86EFAC]">
+                  GAMMA
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mt-0.5">
                 <span className="text-2xl font-black text-[#0F172A]">{stats.completedCount}</span>
-                <span className="text-xs font-bold text-[#047857]">/ {stats.total} โน้ตทั้งหมด</span>
+                <span className="text-xs font-bold text-[#15803D]">/ {stats.total} โน้ตทั้งหมด</span>
               </div>
               <p className="text-[11px] text-slate-600 mt-0.5 truncate">คลิกเพื่อดูประวัติภารกิจที่เคลียร์เสร็จแล้ว</p>
             </div>
           </div>
         </div>
 
-        {/* 2. แถบโน้ตส่วนตัวของฉัน (AVENGERS PERSONAL LOG - Eye-Friendly Shield Blue & Web Red Accents) */}
-        <div className="rounded-2xl border border-[#93C5FD] bg-[#DBEAFE]/75 overflow-hidden transition-all shadow-xs">
+        {/* 2. แถบโน้ตส่วนตัวของฉัน (DOCTOR STRANGE SANCTUM SANCTORUM & EYE OF AGAMOTTO PERSONAL LOG) */}
+        <div className="rounded-2xl border border-[#D5B3D5] bg-[#F8F1F8] overflow-hidden transition-all shadow-xs">
           <div
             onClick={() => setIsPersonalBarExpanded((prev) => !prev)}
-            className="flex items-stretch cursor-pointer select-none hover:bg-[#BFDBFE]/60 transition-colors min-h-[76px]"
+            className="flex items-stretch cursor-pointer select-none hover:bg-[#F3E8F3] transition-colors min-h-[76px]"
           >
-            {/* Left Captain America Shield + Spider Web Accent */}
-            <div className="w-16 bg-gradient-to-b from-[#1E3A8A] via-[#1D4ED8] to-[#991B1B] flex items-center justify-center shrink-0">
-              <CaptainAmericaShieldSVG size={36} />
+            {/* Left Doctor Strange Eye of Agamotto Core */}
+            <div className="w-16 bg-gradient-to-b from-[#4A154B] via-[#6B2169] to-[#3B0764] flex items-center justify-center shrink-0">
+              <DoctorStrangeEyeSVG size={38} />
             </div>
 
             <div className="flex-1 px-4 py-3 flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold bg-[#1E3A8A] text-white">
-                    AVENGERS PERSONAL LOG
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold bg-[#6B2169] text-[#FEF08A]">
+                    SANCTUM PERSONAL LOG • EYE OF AGAMOTTO
                   </span>
                   <h2 className="font-extrabold text-[15px] md:text-base text-[#0F172A] leading-snug">
-                    🛡️🕷️🦾 แถบโน้ตส่วนตัวของฉัน (สมุดจดบันทึกด่วน & กันลืมส่วนตัว Admin)
+                    🔮⚡🛡️ แถบโน้ตส่วนตัวของฉัน (สมุดเวทมนตร์จดบันทึกด่วน & กันลืมส่วนตัว Admin)
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#B91C1C] text-[#FEF08A]">
                     {stats.personalCount} โน้ตส่วนตัว
                   </span>
                 </div>
-                <p className="text-xs text-[#1E3A8A] font-semibold mt-0.5 truncate">
-                  กระดานจดบันทึกด่วนของกัปตัน • เลือกแต่งสีการ์ดตามฮีโร่ที่ชอบได้ (Iron Man / Captain America / Spider-Man)
+                <p className="text-xs text-[#6B2169] font-semibold mt-0.5 truncate">
+                  คัมภีร์บันทึกความจำส่วนตัวของ Admin • เลือกฮีโร่ประจำการ์ดโน้ตได้ทั้ง 6 ฮีโร่ (Iron Man / Cap / Spidey / Thor / Hulk / Dr.Strange)
                 </p>
               </div>
 
@@ -1088,13 +1260,13 @@ export default function AdminPersonalReminderNotesPage() {
                   }}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border cursor-pointer transition-all ${
                     filterTab === "PERSONAL"
-                      ? "bg-[#1E3A8A] text-white border-[#1E3A8A]"
-                      : "bg-white text-[#1E3A8A] border-[#93C5FD] hover:bg-[#EFF6FF]"
+                      ? "bg-[#6B2169] text-white border-[#6B2169]"
+                      : "bg-white text-[#6B2169] border-[#D5B3D5] hover:bg-[#F3E8F3]"
                   }`}
                 >
-                  {filterTab === "PERSONAL" ? "⚡ กำลังแสดงเฉพาะโน้ตส่วนตัว" : "ดูเฉพาะโน้ตส่วนตัว"}
+                  {filterTab === "PERSONAL" ? "🔮 กำลังแสดงเฉพาะโน้ตส่วนตัว" : "ดูเฉพาะโน้ตส่วนตัว"}
                 </button>
-                <div className="w-8 h-8 rounded-full bg-white text-[#1E3A8A] flex items-center justify-center border border-[#93C5FD]">
+                <div className="w-8 h-8 rounded-full bg-white text-[#6B2169] flex items-center justify-center border border-[#D5B3D5]">
                   {isPersonalBarExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                 </div>
               </div>
@@ -1102,12 +1274,12 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
 
           {isPersonalBarExpanded && (
-            <div className="p-4 md:p-5 bg-[#EFF6FF] border-t border-[#BFDBFE] grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+            <div className="p-4 md:p-5 bg-[#FCF9FC] border-t border-[#E2CBE2] grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
               {/* Left 5 cols: Freeform Instant Scratchpad */}
-              <div className="lg:col-span-5 bg-white rounded-2xl border border-[#BFDBFE] p-3.5 flex flex-col justify-between space-y-2">
+              <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E2CBE2] p-3.5 flex flex-col justify-between space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-[#1E3A8A] flex items-center gap-1.5 text-xs">
-                    <Cpu size={14} className="text-[#2563EB]" />
+                  <span className="font-extrabold text-[#6B2169] flex items-center gap-1.5 text-xs">
+                    <Cpu size={14} className="text-[#6B2169]" />
                     กระดานจดโน้ตด่วน (พิมพ์ทิ้งไว้ได้เลย บันทึกอัตโนมัติ)
                   </span>
                   {scratchpadText && (
@@ -1130,11 +1302,11 @@ export default function AdminPersonalReminderNotesPage() {
                   value={scratchpadText}
                   onChange={(e) => handleUpdateScratchpad(e.target.value)}
                   placeholder="พิมพ์จดโน้ตด่วนตรงนี้ได้เลย เช่น เบอร์โทร เรื่องที่จะพูดในที่ประชุม รหัสงาน หรือสิ่งที่ห้ามลืมวันนี้..."
-                  className="w-full p-3 rounded-xl bg-[#F8FAFC] border border-[#93C5FD] font-semibold text-[#0F172A] placeholder:text-slate-400 leading-relaxed focus:outline-none focus:bg-white focus:border-[#1D4ED8] resize-y"
+                  className="w-full p-3 rounded-xl bg-[#FCF9FC] border border-[#D5B3D5] font-semibold text-[#0F172A] placeholder:text-slate-400 leading-relaxed focus:outline-none focus:bg-white focus:border-[#6B2169] resize-y"
                 />
 
                 <div className="flex items-center justify-between text-[10.5px] text-slate-500">
-                  <span>🔒 S.H.I.E.L.D. ENCRYPTED • เห็นเฉพาะคุณ (Admin)</span>
+                  <span>🔒 SANCTUM PROTECTED • เห็นเฉพาะคุณ (Admin)</span>
                   {scratchpadText.trim() && (
                     <button
                       type="button"
@@ -1163,57 +1335,50 @@ export default function AdminPersonalReminderNotesPage() {
                         handleUpdateScratchpad("");
                         showToast("แปลงข้อความจากกระดานด่วนเป็นการ์ดโน้ตส่วนตัวเรียบร้อยแล้ว");
                       }}
-                      className="font-extrabold text-[#B91C1C] hover:underline bg-transparent border-0 cursor-pointer"
+                      className="font-extrabold text-[#6B2169] hover:underline bg-transparent border-0 cursor-pointer"
                     >
-                      ⚡ แปลงเป็นการ์ดโน้ตส่วนตัว →
+                      🔮 แปลงเป็นการ์ดโน้ตส่วนตัว →
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Right 7 cols: Quick Personal Note Adder + Hero Theme Picker */}
-              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#BFDBFE] p-3.5 flex flex-col justify-between space-y-3">
+              {/* Right 7 cols: Quick Personal Note Adder + 6-Hero Theme Picker */}
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2CBE2] p-3.5 flex flex-col justify-between space-y-3">
                 <form onSubmit={handleQuickAddPersonalNote} className="space-y-2.5">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <span className="font-extrabold text-[#0F172A] flex items-center gap-1.5 text-xs">
                       <Zap size={14} className="text-[#D97706]" />
-                      เพิ่มการ์ดโน้ตส่วนตัวของฉันแบบรวดเร็ว (เลือกฮีโร่ประจำการ์ดได้)
+                      เพิ่มการ์ดโน้ตส่วนตัวแบบด่วน (เลือกฮีโร่ประจำการ์ดได้ 6 ตัวละคร)
                     </span>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {/* Hero Selector Pills */}
-                      <div className="flex items-center gap-1">
-                        {(
-                          [
-                            { id: "purple", label: "🦾 Iron Man", activeBg: "bg-[#B91C1C] text-white border-[#B91C1C]" },
-                            { id: "blue", label: "🛡️ Cap", activeBg: "bg-[#1D4ED8] text-white border-[#1D4ED8]" },
-                            { id: "orange", label: "🕷️ Spidey", activeBg: "bg-[#EA580C] text-white border-[#EA580C]" },
-                            { id: "green", label: "⚡ Jarvis", activeBg: "bg-[#059669] text-white border-[#059669]" },
-                          ] as { id: NoteColorTheme; label: string; activeBg: string }[]
-                        ).map((h) => (
-                          <button
-                            key={h.id}
-                            type="button"
-                            onClick={() => setQuickPersonalColor(h.id)}
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border cursor-pointer transition-all ${
-                              quickPersonalColor === h.id
-                                ? h.activeBg
-                                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
-                            }`}
-                          >
-                            {h.label}
-                          </button>
-                        ))}
-                      </div>
-                      <label className="inline-flex items-center gap-1 text-[11px] font-bold text-[#991B1B] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={quickPersonalPin}
-                          onChange={(e) => setQuickPersonalPin(e.target.checked)}
-                          className="rounded text-[#B91C1C]"
-                        />
-                        📌 ปักหมุด
-                      </label>
-                    </div>
+                    <label className="inline-flex items-center gap-1 text-[11px] font-bold text-[#991B1B] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={quickPersonalPin}
+                        onChange={(e) => setQuickPersonalPin(e.target.checked)}
+                        className="rounded text-[#B91C1C]"
+                      />
+                      📌 ปักหมุดบนสุด
+                    </label>
+                  </div>
+
+                  {/* 6 Hero Selector Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {HERO_THEME_OPTIONS.map((h) => (
+                      <button
+                        key={h.id}
+                        type="button"
+                        onClick={() => setQuickPersonalColor(h.id)}
+                        title={h.fullLabel}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border cursor-pointer transition-all ${
+                          quickPersonalColor === h.id
+                            ? `${h.pillBg} text-white border-transparent shadow-xs scale-105`
+                            : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200"
+                        }`}
+                      >
+                        {h.shortLabel}
+                      </button>
+                    ))}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -1222,18 +1387,18 @@ export default function AdminPersonalReminderNotesPage() {
                       value={quickPersonalTitle}
                       onChange={(e) => setQuickPersonalTitle(e.target.value)}
                       placeholder="หัวข้อโน้ตส่วนตัว เช่น เรื่องที่ต้องทำพรุ่งนี้ / กันลืม..."
-                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-bold text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-bold text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#6B2169]"
                     />
                     <input
                       type="text"
                       value={quickPersonalContent}
                       onChange={(e) => setQuickPersonalContent(e.target.value)}
                       placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."
-                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-medium text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-medium text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#6B2169]"
                     />
                     <button
                       type="submit"
-                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#1D4ED8] hover:opacity-95 text-white font-extrabold border-0 cursor-pointer transition-all whitespace-nowrap"
+                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#6B2169] to-[#B91C1C] hover:opacity-95 text-white font-extrabold border-0 cursor-pointer transition-all whitespace-nowrap"
                     >
                       + บันทึกโน้ต
                     </button>
@@ -1250,7 +1415,7 @@ export default function AdminPersonalReminderNotesPage() {
                       <button
                         type="button"
                         onClick={() => setFilterTab((prev) => (prev === "PERSONAL" ? "ALL" : "PERSONAL"))}
-                        className="text-[11px] font-extrabold text-[#1D4ED8] hover:underline bg-transparent border-0 cursor-pointer"
+                        className="text-[11px] font-extrabold text-[#6B2169] hover:underline bg-transparent border-0 cursor-pointer"
                       >
                         {filterTab === "PERSONAL" ? "แสดงโน้ตทุกหมวดหมู่" : "กรองดูเฉพาะโน้ตส่วนตัวทั้งหมด →"}
                       </button>
@@ -1263,26 +1428,30 @@ export default function AdminPersonalReminderNotesPage() {
                     </div>
                   ) : (
                     <div className="flex gap-2.5 overflow-x-auto pb-1">
-                      {stats.personalNotesList.slice(0, 6).map((pNote) => (
-                        <div
-                          key={pNote.id}
-                          onClick={() => openEditForm(pNote)}
-                          className="min-w-[200px] max-w-[240px] p-2.5 rounded-xl bg-[#FFF5F5] hover:bg-[#FEE2E2]/70 border border-[#FECACA] cursor-pointer transition-all shrink-0 flex flex-col justify-between"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-[9.5px] font-extrabold text-[#991B1B] bg-white px-2 py-0.5 rounded-full border border-[#FCA5A5]">
-                                ⚡ โน้ตส่วนตัว
-                              </span>
-                              {pNote.isPinned && <Pin size={11} className="text-[#B91C1C]" />}
+                      {stats.personalNotesList.slice(0, 6).map((pNote) => {
+                        const pHero = getHeroArmorTheme(pNote.colorTheme || "mystic", false);
+                        return (
+                          <div
+                            key={pNote.id}
+                            onClick={() => openEditForm(pNote)}
+                            className={`min-w-[200px] max-w-[240px] p-2.5 rounded-xl ${pHero.cardBg} border ${pHero.cardBorder} cursor-pointer transition-all shrink-0 flex flex-col justify-between`}
+                          >
+                            <div>
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="inline-flex items-center gap-1 text-[9.5px] font-extrabold text-[#0F172A] bg-white px-2 py-0.5 rounded-full border border-black/10">
+                                  {pHero.heroIcon}
+                                  <span>โน้ตส่วนตัว</span>
+                                </span>
+                                {pNote.isPinned && <Pin size={11} className="text-[#B91C1C]" />}
+                              </div>
+                              <p className="font-extrabold text-[#0F172A] text-xs mt-1.5 truncate">{pNote.title}</p>
+                              {pNote.content && (
+                                <p className="text-[11px] text-slate-600 truncate mt-0.5">{pNote.content}</p>
+                              )}
                             </div>
-                            <p className="font-extrabold text-[#0F172A] text-xs mt-1.5 truncate">{pNote.title}</p>
-                            {pNote.content && (
-                              <p className="text-[11px] text-slate-600 truncate mt-0.5">{pNote.content}</p>
-                            )}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1291,7 +1460,7 @@ export default function AdminPersonalReminderNotesPage() {
           )}
         </div>
 
-        {/* 3. Collapsible Detailed Mission / Task Note Creator (Spider-Man & Iron Man Tactical Bar) */}
+        {/* 3. Collapsible Detailed Mission / Task Note Creator (Spider-Man & Avengers Tactical Bar) */}
         <div className="rounded-2xl border border-[#FECACA] bg-[#FFF5F5] overflow-hidden transition-all shadow-xs">
           <div
             onClick={() => setIsFormExpanded((prev) => !prev)}
@@ -1305,10 +1474,10 @@ export default function AdminPersonalReminderNotesPage() {
                 <h2 className="font-extrabold text-[15px] text-[#0F172A] leading-snug truncate">
                   {editingNoteId
                     ? `🔧 กำลังแก้ไขข้อมูลภารกิจ: ${formTitle || "-"}`
-                    : "🕷️🦾🛡️ เพิ่มโน้ตช่วยเตือนงานสำคัญ / บันทึกภารกิจที่ต้องติดตาม (แบบละเอียด)"}
+                    : "🕷️🦾🛡️⚡👊🔮 เพิ่มโน้ตช่วยเตือนงานสำคัญ / บันทึกภารกิจที่ต้องติดตาม (แบบละเอียด)"}
                 </h2>
                 <p className="text-xs text-[#7F1D1D] font-medium mt-0.5 truncate">
-                  คลิกเพื่อเปิดแผงควบคุม กำหนดระดับความเร่งด่วน วันครบกำหนด ผู้เกี่ยวข้อง รายการเช็คลิสต์ และเลือกฮีโร่ประจำการ์ด
+                  คลิกเพื่อเปิดแผงควบคุม กำหนดระดับความเร่งด่วน วันครบกำหนด ผู้เกี่ยวข้อง รายการเช็คลิสต์ และเลือกฮีโร่ทั้ง 6 ตัวละคร
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -1433,8 +1602,8 @@ export default function AdminPersonalReminderNotesPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
+                <div className="lg:col-span-3">
                   <label className="block font-extrabold text-[#0F172A] mb-1">ผู้เกี่ยวข้อง / ผู้ที่ต้องตามงานด้วย</label>
                   <input
                     type="text"
@@ -1451,18 +1620,18 @@ export default function AdminPersonalReminderNotesPage() {
                   </datalist>
                 </div>
 
-                <div>
-                  <label className="block font-extrabold text-[#0F172A] mb-1">หมายเลข WBS / อ้างอิง (ถ้ามี)</label>
+                <div className="lg:col-span-2">
+                  <label className="block font-extrabold text-[#0F172A] mb-1">หมายเลข WBS (ถ้ามี)</label>
                   <input
                     type="text"
                     value={formRelatedWbs}
                     onChange={(e) => setFormRelatedWbs(e.target.value)}
-                    placeholder="เช่น I-69-I-KCI02.19.3907"
+                    placeholder="เช่น I-69-I-KCI..."
                     className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 font-semibold text-[#0F172A] focus:outline-none focus:border-[#B91C1C]"
                   />
                 </div>
 
-                <div>
+                <div className="lg:col-span-3">
                   <label className="block font-extrabold text-[#0F172A] mb-1">ระดับความสำคัญ</label>
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
@@ -1501,30 +1670,25 @@ export default function AdminPersonalReminderNotesPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-extrabold text-[#0F172A] mb-1">เลือกฮีโร่ประจำการ์ด & ปักหมุด</label>
-                  <div className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-300">
-                    <div className="flex items-center gap-1">
-                      {(
-                        [
-                          { id: "purple", label: "🦾 Iron Man", bg: "bg-[#B91C1C]" },
-                          { id: "blue", label: "🛡️ Cap", bg: "bg-[#1D4ED8]" },
-                          { id: "orange", label: "🕷️ Spidey", bg: "bg-[#EA580C]" },
-                          { id: "green", label: "⚡ Jarvis", bg: "bg-[#059669]" },
-                        ] as { id: NoteColorTheme; label: string; bg: string }[]
-                      ).map((c) => (
+                <div className="lg:col-span-4">
+                  <label className="block font-extrabold text-[#0F172A] mb-1">
+                    เลือกฮีโร่ประจำการ์ด (6 ตัวละคร) & ปักหมุด
+                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-slate-300">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {HERO_THEME_OPTIONS.map((c) => (
                         <button
                           key={c.id}
                           type="button"
                           onClick={() => setFormColorTheme(c.id)}
-                          title={c.label}
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white ${c.bg} border cursor-pointer transition-transform ${
+                          title={c.fullLabel}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white ${c.pillBg} border cursor-pointer transition-transform ${
                             formColorTheme === c.id
                               ? "scale-105 border-slate-900 ring-2 ring-amber-400"
-                              : "border-white opacity-60"
+                              : "border-white opacity-55 hover:opacity-90"
                           }`}
                         >
-                          {c.label}
+                          {c.shortLabel}
                         </button>
                       ))}
                     </div>
@@ -1556,7 +1720,7 @@ export default function AdminPersonalReminderNotesPage() {
                 )}
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#1D4ED8] hover:opacity-95 text-white font-extrabold border-0 cursor-pointer transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] via-[#6B2169] to-[#1D4ED8] hover:opacity-95 text-white font-extrabold border-0 cursor-pointer transition-all"
                 >
                   <Save size={15} />
                   {editingNoteId ? "บันทึกการแก้ไขภารกิจ" : "บันทึกโน้ตช่วยเตือนนี้"}
@@ -1573,11 +1737,11 @@ export default function AdminPersonalReminderNotesPage() {
             {(
               [
                 { id: "ALL", label: `ทั้งหมด (${notes.length})` },
-                { id: "PERSONAL", label: `🛡️ โน้ตส่วนตัวของฉัน (${stats.personalCount})` },
+                { id: "PERSONAL", label: `🔮 โน้ตส่วนตัวของฉัน (${stats.personalCount})` },
                 { id: "PINNED", label: `🦾 ปักหมุด (${stats.pinnedCount})` },
-                { id: "URGENT", label: `🕷️ งานด่วน (${stats.urgentCount})` },
-                { id: "DUE_SOON", label: `⏰ ถึงกำหนด/เลยกำหนด (${stats.dueOrOverdueCount})` },
-                { id: "COMPLETED", label: `✓ เสร็จแล้ว (${stats.completedCount})` },
+                { id: "URGENT", label: `⚡ งานด่วน (${stats.urgentCount})` },
+                { id: "DUE_SOON", label: `🛡️ ถึงกำหนด/เลยกำหนด (${stats.dueOrOverdueCount})` },
+                { id: "COMPLETED", label: `👊 เสร็จแล้ว (${stats.completedCount})` },
               ] as { id: typeof filterTab; label: string }[]
             ).map((tab) => (
               <button
@@ -1586,7 +1750,7 @@ export default function AdminPersonalReminderNotesPage() {
                 onClick={() => setFilterTab(tab.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
                   filterTab === tab.id
-                    ? "bg-gradient-to-r from-[#B91C1C] to-[#1E3A8A] text-white border-transparent"
+                    ? "bg-gradient-to-r from-[#B91C1C] via-[#6B2169] to-[#1E3A8A] text-white border-transparent"
                     : "bg-[#EEF2F6] text-[#334155] border-transparent hover:bg-slate-200"
                 }`}
               >
@@ -1632,7 +1796,7 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
         </div>
 
-        {/* 5. AVENGERS TRINITY NOTES GRID (Each card carries its Hero Emblem: Iron Man / Captain America / Spider-Man / Jarvis) */}
+        {/* 5. AVENGERS 6-HERO NOTES GRID */}
         {isLoading ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-xs font-bold text-[#1E3A8A] flex flex-col items-center gap-3">
             <CaptainAmericaShieldSVG size={42} />
@@ -1640,10 +1804,13 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
         ) : filteredNotes.length === 0 ? (
           <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
-            <div className="flex items-center justify-center gap-2">
-              <IronManHelmetSVG size={36} />
-              <CaptainAmericaShieldSVG size={40} />
-              <SpiderManMaskSVG size={36} />
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <IronManHelmetSVG size={34} />
+              <CaptainAmericaShieldSVG size={36} />
+              <SpiderManMaskSVG size={34} />
+              <ThorMjolnirSVG size={34} />
+              <HulkGammaSVG size={34} />
+              <DoctorStrangeEyeSVG size={34} />
             </div>
             <h3 className="text-base font-extrabold text-[#0F172A]">ยังไม่มีโน้ตภารกิจในหมวดหมู่นี้</h3>
             <p className="text-xs text-slate-500">
@@ -1826,7 +1993,7 @@ export default function AdminPersonalReminderNotesPage() {
                         onClick={() => handleCycleStatus(note.id, "completed")}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-colors ${
                           note.status === "completed"
-                            ? "bg-[#059669] text-white border-[#059669]"
+                            ? "bg-[#15803D] text-white border-[#15803D]"
                             : "bg-white text-slate-600 border-slate-200 hover:bg-emerald-50"
                         }`}
                       >
