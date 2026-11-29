@@ -16,7 +16,6 @@ import {
   X,
   CheckSquare,
   Square,
-  Sparkles,
   User,
   ChevronDown,
   ChevronRight,
@@ -25,10 +24,12 @@ import {
   Zap,
   Crosshair,
   Radio,
+  Shield,
 } from "lucide-react";
 
 type NotePriority = "urgent" | "important" | "normal";
 type NoteStatus = "pending" | "in_progress" | "completed";
+// 4 Hero Armor Themes (Backward-compatible keys: purple=IronMan, blue=CaptainAmerica, orange=SpiderMan, green=JarvisShield)
 type NoteColorTheme = "purple" | "blue" | "green" | "orange";
 
 interface NoteChecklistItem {
@@ -54,38 +55,37 @@ interface AdminReminderNote {
   updatedAt: string;
 }
 
-// Custom Iron Man Helmet & Arc Reactor SVGs
+// ============================================================================
+// CUSTOM MARVEL HERO EMBLEM SVGs (IRON MAN • CAPTAIN AMERICA • SPIDER-MAN)
+// ============================================================================
+
+// 1. Iron Man Mark LXXXV Helmet SVG
 const IronManHelmetSVG = ({ size = 34 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* Outer Red Armor */}
     <path
       d="M16 14C16 8.5 23 5 32 5C41 5 48 8.5 48 14L52 34C52 46 43 57 32 59C21 57 12 46 12 34L16 14Z"
-      fill="url(#crimsonGrad)"
+      fill="url(#imCrimson)"
       stroke="#F59E0B"
       strokeWidth="2.5"
     />
-    {/* Gold Faceplate */}
     <path
       d="M21 15H43L46 31L40 49H24L18 31L21 15Z"
-      fill="url(#goldGrad)"
+      fill="url(#imGold)"
       stroke="#991B1B"
       strokeWidth="1.8"
       strokeLinejoin="round"
     />
-    {/* Forehead Crimson Center Crest */}
     <path d="M27 7H37L35 19H29L27 7Z" fill="#991B1B" stroke="#FBBF24" strokeWidth="1.2" />
-    {/* Glowing Arc Blue Eyes */}
     <polygon points="21,27 29,29 28,32 20,30" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="1" />
     <polygon points="43,27 35,29 36,32 44,30" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="1" />
-    {/* Mouth Slit */}
     <path d="M25 43H39L37 45.5H27L25 43Z" fill="#450A0A" />
     <defs>
-      <linearGradient id="crimsonGrad" x1="12" y1="5" x2="52" y2="59" gradientUnits="userSpaceOnUse">
+      <linearGradient id="imCrimson" x1="12" y1="5" x2="52" y2="59" gradientUnits="userSpaceOnUse">
         <stop stopColor="#DC2626" />
         <stop offset="0.6" stopColor="#991B1B" />
         <stop offset="1" stopColor="#450A0A" />
       </linearGradient>
-      <linearGradient id="goldGrad" x1="18" y1="15" x2="46" y2="49" gradientUnits="userSpaceOnUse">
+      <linearGradient id="imGold" x1="18" y1="15" x2="46" y2="49" gradientUnits="userSpaceOnUse">
         <stop stopColor="#FDE047" />
         <stop offset="0.5" stopColor="#F59E0B" />
         <stop offset="1" stopColor="#B45309" />
@@ -94,6 +94,76 @@ const IronManHelmetSVG = ({ size = 34 }: { size?: number }) => (
   </svg>
 );
 
+// 2. Captain America Vibranium Shield SVG
+const CaptainAmericaShieldSVG = ({ size = 34 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    {/* Outer Red Ring */}
+    <circle cx="32" cy="32" r="28" fill="url(#capRed)" stroke="#E2E8F0" strokeWidth="2" />
+    {/* Silver/White Ring */}
+    <circle cx="32" cy="32" r="21.5" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1" />
+    {/* Inner Red Ring */}
+    <circle cx="32" cy="32" r="15.5" fill="url(#capRed)" />
+    {/* Center Cobalt Blue Circle */}
+    <circle cx="32" cy="32" r="10.5" fill="url(#capBlue)" stroke="#E2E8F0" strokeWidth="1.2" />
+    {/* 5-Point White Star */}
+    <polygon
+      points="32,22.5 34.4,28.8 41.1,29.1 35.8,33.2 37.6,39.7 32,35.9 26.4,39.7 28.2,33.2 22.9,29.1 29.6,28.8"
+      fill="#FFFFFF"
+    />
+    <defs>
+      <linearGradient id="capRed" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#EF4444" />
+        <stop offset="0.5" stopColor="#DC2626" />
+        <stop offset="1" stopColor="#991B1B" />
+      </linearGradient>
+      <linearGradient id="capBlue" x1="21" y1="21" x2="43" y2="43" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#2563EB" />
+        <stop offset="1" stopColor="#1E3A8A" />
+      </linearGradient>
+    </defs>
+  </svg>
+);
+
+// 3. Spider-Man Mask & Web SVG (Iron Spider Gold/Red/Blue Accent)
+const SpiderManMaskSVG = ({ size = 34 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    {/* Head Base */}
+    <path
+      d="M32 6C19 6 12 16 12 29C12 43 21 57 32 58C43 57 52 43 52 29C52 16 45 6 32 6Z"
+      fill="url(#spideyRed)"
+      stroke="#1E3A8A"
+      strokeWidth="2.2"
+    />
+    {/* Subtle Web Lines */}
+    <path d="M32 6V58M12 29H52M17 14L47 46M47 14L17 46" stroke="#7F1D1D" strokeWidth="1.1" strokeOpacity="0.65" />
+    <ellipse cx="32" cy="30" rx="12" ry="15" stroke="#7F1D1D" strokeWidth="1.1" strokeOpacity="0.6" />
+    {/* Left Spider Eye (Bold Black Rim + White Lens) */}
+    <path
+      d="M16 25C17 19 24 21 29 29C25 34 16 33 16 25Z"
+      fill="#FFFFFF"
+      stroke="#0F172A"
+      strokeWidth="3.2"
+      strokeLinejoin="round"
+    />
+    {/* Right Spider Eye */}
+    <path
+      d="M48 25C47 19 40 21 35 29C39 34 48 33 48 25Z"
+      fill="#FFFFFF"
+      stroke="#0F172A"
+      strokeWidth="3.2"
+      strokeLinejoin="round"
+    />
+    <defs>
+      <linearGradient id="spideyRed" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#EF4444" />
+        <stop offset="0.6" stopColor="#DC2626" />
+        <stop offset="1" stopColor="#991B1B" />
+      </linearGradient>
+    </defs>
+  </svg>
+);
+
+// 4. Arc Reactor SVG
 const ArcReactorSVG = ({ size = 32 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <circle cx="32" cy="32" r="28" fill="#0C4A6E" stroke="#38BDF8" strokeWidth="2.5" />
@@ -365,7 +435,7 @@ export default function AdminPersonalReminderNotesPage() {
     await persistNotes([newPersonalNote, ...notes]);
     setQuickPersonalTitle("");
     setQuickPersonalContent("");
-    showToast(`J.A.R.V.I.S.: บันทึกลงใน "โน้ตส่วนตัวของฉัน" เรียบร้อยแล้วครับ`);
+    showToast(`AVENGERS HUD: บันทึกลงใน "โน้ตส่วนตัวของฉัน" เรียบร้อยแล้วครับ`);
   };
 
   const loadNotes = async () => {
@@ -539,7 +609,7 @@ export default function AdminPersonalReminderNotesPage() {
           : n
       );
       await persistNotes(nextNotes);
-      showToast(`J.A.R.V.I.S.: อัปเดตข้อมูลภารกิจ "${formTitle.trim()}" เรียบร้อยแล้ว`);
+      showToast(`AVENGERS HUD: อัปเดตข้อมูลภารกิจ "${formTitle.trim()}" เรียบร้อยแล้ว`);
     } else {
       const newNote: AdminReminderNote = {
         id: `note_${Date.now()}`,
@@ -558,7 +628,7 @@ export default function AdminPersonalReminderNotesPage() {
         updatedAt: nowIso,
       };
       await persistNotes([newNote, ...notes]);
-      showToast(`J.A.R.V.I.S.: เพิ่มภารกิจช่วยเตือน "${newNote.title}" เข้าสู่ระบบแล้ว`);
+      showToast(`AVENGERS HUD: เพิ่มภารกิจช่วยเตือน "${newNote.title}" เข้าสู่ระบบแล้ว`);
     }
 
     resetForm();
@@ -579,10 +649,10 @@ export default function AdminPersonalReminderNotesPage() {
     await persistNotes(nextNotes);
     showToast(
       nextStatus === "completed"
-        ? "J.A.R.V.I.S.: ยืนยันการปิดภารกิจเสร็จสมบูรณ์ ✓"
+        ? "AVENGERS HUD: ยืนยันการปิดภารกิจเสร็จสมบูรณ์ ✓"
         : nextStatus === "in_progress"
-        ? "J.A.R.V.I.S.: เปลี่ยนสถานะเป็น กำลังติดตามภารกิจ"
-        : "J.A.R.V.I.S.: เปลี่ยนสถานะเป็น รอดำเนินการ"
+        ? "AVENGERS HUD: เปลี่ยนสถานะเป็น กำลังติดตามภารกิจ"
+        : "AVENGERS HUD: เปลี่ยนสถานะเป็น รอดำเนินการ"
     );
   };
 
@@ -598,7 +668,7 @@ export default function AdminPersonalReminderNotesPage() {
   };
 
   const handleDeleteNote = async (note: AdminReminderNote) => {
-    if (!confirm(`ต้องการลบโน้ตภารกิจ "${note.title}" ออกจากฐานข้อมูล J.A.R.V.I.S. ใช่หรือไม่?`)) return;
+    if (!confirm(`ต้องการลบโน้ตภารกิจ "${note.title}" ออกจากฐานข้อมูลใช่หรือไม่?`)) return;
     const nextNotes = notes.filter((n) => n.id !== note.id);
     await persistNotes(nextNotes);
     if (editingNoteId === note.id) {
@@ -676,11 +746,12 @@ export default function AdminPersonalReminderNotesPage() {
       });
   }, [notes, selectedCategory, filterTab, searchQuery]);
 
-  // Eye-Friendly Stark Daylight Lab Theme Variants (Soft Tint Background + Deep Navy Text + Armor Metallic Header Strip)
-  const getIronManArmorTheme = (theme: NoteColorTheme, isCompleted: boolean) => {
+  // Avengers Trinity Card Theme (Eye-Friendly Daylight Pastels + Hero Emblem + Crisp Navy Typography)
+  const getHeroArmorTheme = (theme: NoteColorTheme, isCompleted: boolean) => {
     if (isCompleted) {
       return {
-        armorName: "MARK I • ARCHIVED",
+        heroCode: "S.H.I.E.L.D. • ARCHIVED",
+        heroIcon: <CheckCircle2 size={20} className="text-slate-500" />,
         cardBg: "bg-[#F8FAFC]",
         cardBorder: "border-slate-300",
         topArmorStrip: "bg-slate-400",
@@ -690,39 +761,43 @@ export default function AdminPersonalReminderNotesPage() {
       };
     }
     switch (theme) {
-      case "purple": // Mark LXXXV Crimson & Gold (Soft Warm Rose-Gold Tint, Dark Navy Text)
+      case "purple": // IRON MAN (Mark LXXXV Crimson & Gold)
         return {
-          armorName: "MK-85 • CRIMSON GOLD",
+          heroCode: "IRON MAN • MK-85",
+          heroIcon: <IronManHelmetSVG size={24} />,
           cardBg: "bg-[#FFF5F5]",
           cardBorder: "border-[#FECACA] hover:border-[#DC2626]",
-          topArmorStrip: "bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#D97706]",
-          leftAccentStrip: "bg-[#B91C1C]",
+          topArmorStrip: "bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#F59E0B]",
+          leftAccentStrip: "bg-gradient-to-b from-[#B91C1C] to-[#D97706]",
           headerBadge: "bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]",
           accentText: "text-[#B91C1C]",
         };
-      case "blue": // Arc Reactor Cyan (Soft Ice Blue Tint, Dark Navy Text)
+      case "blue": // CAPTAIN AMERICA (Vibranium Shield Cobalt Blue & Star Red)
         return {
-          armorName: "ARC REACTOR • HUD",
-          cardBg: "bg-[#F0F9FF]",
-          cardBorder: "border-[#BAE6FD] hover:border-[#0284C7]",
-          topArmorStrip: "bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#06B6D4]",
-          leftAccentStrip: "bg-[#0284C7]",
-          headerBadge: "bg-[#E0F2FE] text-[#075985] border border-[#7DD3FC]",
-          accentText: "text-[#0369A1]",
+          heroCode: "CAPTAIN AMERICA • SHIELD",
+          heroIcon: <CaptainAmericaShieldSVG size={24} />,
+          cardBg: "bg-[#EFF6FF]",
+          cardBorder: "border-[#BFDBFE] hover:border-[#1D4ED8]",
+          topArmorStrip: "bg-gradient-to-r from-[#1E3A8A] via-[#2563EB] to-[#DC2626]",
+          leftAccentStrip: "bg-gradient-to-b from-[#1D4ED8] to-[#1E3A8A]",
+          headerBadge: "bg-[#DBEAFE] text-[#1E3A8A] border border-[#93C5FD]",
+          accentText: "text-[#1D4ED8]",
         };
-      case "orange": // Hulkbuster Solar Gold (Soft Warm Gold Tint, Dark Navy Text)
+      case "orange": // SPIDER-MAN (Iron Spider Scarlet Red, Web Navy & Gold)
         return {
-          armorName: "MK-44 • HULKBUSTER GOLD",
+          heroCode: "SPIDER-MAN • IRON SPIDER",
+          heroIcon: <SpiderManMaskSVG size={24} />,
           cardBg: "bg-[#FFFBEB]",
-          cardBorder: "border-[#FDE68A] hover:border-[#D97706]",
-          topArmorStrip: "bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#F59E0B]",
-          leftAccentStrip: "bg-[#D97706]",
-          headerBadge: "bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]",
-          accentText: "text-[#B45309]",
+          cardBorder: "border-[#FDE68A] hover:border-[#EA580C]",
+          topArmorStrip: "bg-gradient-to-r from-[#DC2626] via-[#F59E0B] to-[#1D4ED8]",
+          leftAccentStrip: "bg-gradient-to-b from-[#DC2626] to-[#1E3A8A]",
+          headerBadge: "bg-[#FEF3C7] text-[#9A3412] border border-[#FCD34D]",
+          accentText: "text-[#C2410C]",
         };
-      case "green": // J.A.R.V.I.S. Matrix Emerald (Soft Mint Tint, Dark Navy Text)
+      case "green": // J.A.R.V.I.S. / AVENGERS VERIFIED (Emerald Tactical)
         return {
-          armorName: "J.A.R.V.I.S. • VERIFIED",
+          heroCode: "J.A.R.V.I.S. • TACTICAL",
+          heroIcon: <ArcReactorSVG size={23} />,
           cardBg: "bg-[#ECFDF5]",
           cardBorder: "border-[#A7F3D0] hover:border-[#059669]",
           topArmorStrip: "bg-gradient-to-r from-[#047857] via-[#059669] to-[#10B981]",
@@ -739,19 +814,27 @@ export default function AdminPersonalReminderNotesPage() {
   if (userRole !== "admin") {
     return (
       <div className="min-h-screen bg-[#EEF2F6] flex flex-col font-sans text-[#0F172A]">
-        <TopBar title="STARK HUD • โปรแกรมช่วยเตือนงานสำคัญ (เฉพาะ Admin)" />
+        <TopBar title="AVENGERS COMMAND • โปรแกรมช่วยเตือนงานสำคัญ (เฉพาะ Admin)" />
         <div className="flex-1 flex items-center justify-center p-6">
           <div className="bg-white rounded-3xl border border-slate-200 p-8 max-w-md w-full text-center space-y-4 shadow-sm">
-            <div className="w-20 h-20 rounded-2xl bg-[#FFF5F5] border border-[#FECACA] flex items-center justify-center mx-auto">
-              <IronManHelmetSVG size={48} />
+            <div className="flex items-center justify-center gap-3">
+              <div className="w-14 h-14 rounded-2xl bg-[#FFF5F5] border border-[#FECACA] flex items-center justify-center">
+                <IronManHelmetSVG size={38} />
+              </div>
+              <div className="w-16 h-16 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center">
+                <CaptainAmericaShieldSVG size={44} />
+              </div>
+              <div className="w-14 h-14 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center">
+                <SpiderManMaskSVG size={38} />
+              </div>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black tracking-widest bg-[#991B1B] text-[#FEF08A]">
-              STARK SECURITY PROTOCOL • LEVEL 10
+            <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black tracking-widest bg-[#1E3A8A] text-[#FEF08A]">
+              AVENGERS PROTOCOL • ADMIN ONLY
             </div>
             <h2 className="text-xl font-extrabold text-[#0F172A]">สงวนสิทธิ์เฉพาะผู้ดูแลระบบ (Admin)</h2>
             <p className="text-xs text-slate-600 leading-relaxed">
-              ระบบช่วยเตือนงานสำคัญและสมุดโน้ตส่วนตัว <strong className="text-[#991B1B]">J.A.R.V.I.S. Command Center</strong>{" "}
-              อนุญาตให้เข้าถึงเฉพาะผู้บัญชาการ <span className="font-extrabold text-[#0284C7]">Admin</span> เท่านั้น
+              ระบบช่วยเตือนงานสำคัญและสมุดโน้ตส่วนตัว <strong className="text-[#991B1B]">Avengers Command Center</strong>{" "}
+              อนุญาตให้เข้าถึงเฉพาะผู้บัญชาการ <span className="font-extrabold text-[#1D4ED8]">Admin</span> เท่านั้น
             </p>
           </div>
         </div>
@@ -761,33 +844,55 @@ export default function AdminPersonalReminderNotesPage() {
 
   return (
     <div className="min-h-screen bg-[#EEF2F6] flex flex-col font-sans text-[#0F172A]">
-      <TopBar title="โปรแกรมช่วยเตือนงานสำคัญ & สมุดโน้ตส่วนตัว (STARK HUD • ADMIN)" />
+      <TopBar title="โปรแกรมช่วยเตือนงานสำคัญ & สมุดโน้ตส่วนตัว (AVENGERS TRINITY • ADMIN)" />
 
-      {/* IRON MAN / J.A.R.V.I.S. COMMAND HEADER (Sleek Titanium-Navy Banner so the Helmet & Arc Reactor pop, while page below is eye-friendly) */}
-      <header className="bg-gradient-to-r from-[#1E293B] via-[#0F172A] to-[#1E293B] border-b-2 border-[#D97706] px-6 py-3.5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sticky top-0 z-20 shadow-sm">
-        <div className="flex items-center gap-4">
-          {/* Iron Man Helmet Emblem */}
-          <div className="relative w-13 h-13 rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#B91C1C] to-[#7F1D1D] p-1 border-2 border-[#FBBF24] flex items-center justify-center shrink-0">
-            <IronManHelmetSVG size={38} />
-            <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#38BDF8] border-2 border-[#0F172A]" />
+      {/* AVENGERS TRINITY COMMAND HEADER (IRON MAN • CAPTAIN AMERICA • SPIDER-MAN) */}
+      <header className="bg-gradient-to-r from-[#450A0A] via-[#0F172A] to-[#172554] border-b-2 border-[#F59E0B] px-6 py-3.5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sticky top-0 z-20 shadow-sm">
+        <div className="flex items-center gap-4 flex-wrap sm:flex-nowrap">
+          {/* Trio Hero Badges: Iron Man + Captain America Shield + Spider-Man */}
+          <div className="flex items-center -space-x-2 shrink-0">
+            <div
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#991B1B] to-[#450A0A] border-2 border-[#FBBF24] flex items-center justify-center shadow-md z-10"
+              title="Iron Man (Mark LXXXV)"
+            >
+              <IronManHelmetSVG size={34} />
+            </div>
+            <div
+              className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#1E3A8A] to-[#0F172A] border-2 border-white flex items-center justify-center shadow-lg z-20"
+              title="Captain America (Vibranium Shield)"
+            >
+              <CaptainAmericaShieldSVG size={36} />
+            </div>
+            <div
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#1E3A8A] border-2 border-[#38BDF8] flex items-center justify-center shadow-md z-10"
+              title="Spider-Man (Iron Spider)"
+            >
+              <SpiderManMaskSVG size={34} />
+            </div>
           </div>
 
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-md text-[10px] font-black tracking-widest bg-[#7F1D1D] text-[#FDE047] border border-[#F59E0B]/60">
-                STARK INDUSTRIES • J.A.R.V.I.S. OS
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-[#7F1D1D] text-[#FDE047] border border-[#F59E0B]/60">
+                🦾 IRON MAN
               </span>
-              <span className="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider bg-[#0C4A6E] text-[#7DD3FC] border border-[#38BDF8]/40 inline-flex items-center gap-1">
-                <Radio size={11} className="text-[#38BDF8]" />
-                ARC REACTOR ONLINE • เฉพาะ ADMIN
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-[#1E3A8A] text-white border border-sky-300/50">
+                🛡️ CAPTAIN AMERICA
+              </span>
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-black tracking-wider bg-[#991B1B] text-sky-200 border border-red-400/50">
+                🕷️ SPIDER-MAN
+              </span>
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-950 text-emerald-300 border border-emerald-500/40 inline-flex items-center gap-1">
+                <Radio size={11} className="text-emerald-400" />
+                ADMIN ONLY
               </span>
             </div>
             <h1 className="text-lg md:text-xl font-extrabold text-white tracking-tight mt-1 flex items-center gap-2 flex-wrap">
-              <span>โปรแกรมช่วยเตือนงานสำคัญ & สมุดจดโน้ตติดตามงาน</span>
-              <span className="text-xs font-extrabold text-[#FBBF24]">(MARK LXXXV EDITION)</span>
+              <span>โปรแกรมช่วยเตือนงานสำคัญ & สมุดจดโน้ตส่วนตัว Admin</span>
+              <span className="text-xs font-extrabold text-[#FBBF24]">(AVENGERS TRINITY EDITION)</span>
             </h1>
             <p className="text-xs text-slate-300 mt-0.5">
-              โทนสี Stark Daylight Lab ถนอมสายตา • อ่านง่าย คมชัด พร้อมระบบปักหมุดและเช็คลิสต์ติดตามภารกิจของ Admin
+              รวมพลัง 3 ฮีโร่บนโทนสี Daylight ถนอมสายตา • อ่านง่าย คมชัด สำหรับจดโน้ตและติดตามงานสำคัญของหัวหน้างาน
             </p>
           </div>
         </div>
@@ -807,7 +912,7 @@ export default function AdminPersonalReminderNotesPage() {
                 openCreateForm();
               }
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:from-[#DC2626] hover:to-[#B91C1C] text-[#FEF08A] text-xs md:text-sm font-extrabold border border-[#F59E0B] cursor-pointer transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] via-[#DC2626] to-[#1D4ED8] hover:opacity-95 text-white text-xs md:text-sm font-extrabold border border-[#FBBF24] cursor-pointer transition-all shadow-sm"
           >
             <Plus size={17} /> จดโน้ต / เพิ่มภารกิจสำคัญใหม่
           </button>
@@ -817,9 +922,9 @@ export default function AdminPersonalReminderNotesPage() {
       <main className="flex-1 p-4 md:p-6 max-w-[1600px] mx-auto w-full space-y-5">
         {/* Toast Notification */}
         {toastMsg && (
-          <div className="px-4 py-3 rounded-2xl bg-[#0369A1] text-white text-xs font-extrabold flex items-center justify-between shadow-sm">
+          <div className="px-4 py-3 rounded-2xl bg-[#1E3A8A] text-white text-xs font-extrabold flex items-center justify-between shadow-sm">
             <span className="flex items-center gap-2.5">
-              <ArcReactorSVG size={20} />
+              <CaptainAmericaShieldSVG size={22} />
               <span>{toastMsg}</span>
             </span>
             <button
@@ -832,9 +937,9 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
         )}
 
-        {/* 1. STARK DAYLIGHT TELEMETRY KPI CARDS (Soft pastel armor cards + dark navy text = zero eye strain!) */}
+        {/* 1. HERO TELEMETRY KPI CARDS (Iron Man • Spider-Man • Captain America • J.A.R.V.I.S.) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {/* Card 1: Mark 85 Crimson & Gold = โน้ตปักหมุด */}
+          {/* Card 1: IRON MAN = โน้ตปักหมุด */}
           <div
             onClick={() => setFilterTab(filterTab === "PINNED" ? "ALL" : "PINNED")}
             className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
@@ -843,14 +948,12 @@ export default function AdminPersonalReminderNotesPage() {
                 : "border-[#FECACA] bg-[#FFF5F5] hover:bg-[#FEE2E2]/70"
             }`}
           >
-            <div className="w-16 bg-gradient-to-b from-[#B91C1C] to-[#7F1D1D] text-[#FDE047] flex items-center justify-center shrink-0">
-              <div className="w-10 h-10 rounded-full border-2 border-[#FDE047] bg-[#7F1D1D] flex items-center justify-center">
-                <Pin size={19} />
-              </div>
+            <div className="w-16 bg-gradient-to-b from-[#B91C1C] to-[#7F1D1D] flex items-center justify-center shrink-0">
+              <IronManHelmetSVG size={36} />
             </div>
             <div className="p-3.5 flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-[#991B1B]">PINNED TARGETS • ปักหมุด</span>
+                <span className="text-[11px] font-extrabold text-[#991B1B]">IRON MAN • โน้ตปักหมุด</span>
                 <span className="text-[9.5px] font-mono font-bold text-[#B91C1C] bg-white px-1.5 py-0.2 rounded border border-[#FECACA]">
                   MK-85
                 </span>
@@ -865,65 +968,61 @@ export default function AdminPersonalReminderNotesPage() {
             </div>
           </div>
 
-          {/* Card 2: Hulkbuster Gold / Amber = งานเร่งด่วน */}
+          {/* Card 2: SPIDER-MAN (Peter Tingle / Spidey-Sense) = งานเร่งด่วน */}
           <div
             onClick={() => setFilterTab(filterTab === "URGENT" ? "ALL" : "URGENT")}
             className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
               filterTab === "URGENT"
-                ? "border-[#D97706] bg-[#FEF3C7] ring-2 ring-[#D97706]/20"
+                ? "border-[#EA580C] bg-[#FEF3C7] ring-2 ring-[#EA580C]/20"
                 : "border-[#FDE68A] bg-[#FFFBEB] hover:bg-[#FEF3C7]/80"
             }`}
           >
-            <div className="w-16 bg-gradient-to-b from-[#D97706] to-[#B45309] text-white flex items-center justify-center shrink-0">
-              <div className="w-10 h-10 rounded-full border-2 border-[#FEF08A] bg-[#92400E] flex items-center justify-center">
-                <Flame size={20} className="text-[#FEF08A]" />
-              </div>
+            <div className="w-16 bg-gradient-to-b from-[#DC2626] via-[#B91C1C] to-[#1E3A8A] flex items-center justify-center shrink-0">
+              <SpiderManMaskSVG size={35} />
             </div>
             <div className="p-3.5 flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-[#92400E]">CRITICAL • งานเร่งด่วน</span>
-                <span className="text-[9.5px] font-mono font-bold text-[#B45309] bg-white px-1.5 py-0.2 rounded border border-[#FDE68A]">
-                  PRIORITY 1
+                <span className="text-[11px] font-extrabold text-[#9A3412]">SPIDEY-SENSE • งานเร่งด่วน</span>
+                <span className="text-[9.5px] font-mono font-bold text-[#C2410C] bg-white px-1.5 py-0.2 rounded border border-[#FDE68A]">
+                  ALERT!
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mt-0.5">
                 <span className="text-2xl font-black text-[#0F172A]">{stats.urgentCount}</span>
-                <span className="text-xs font-bold text-[#92400E]">รายการต้องเร่งรัด</span>
+                <span className="text-xs font-bold text-[#9A3412]">รายการต้องเร่งรัด</span>
               </div>
               <p className="text-[11px] text-slate-600 mt-0.5 truncate">คลิกเพื่อกรองเฉพาะภารกิจด่วนที่สุด</p>
             </div>
           </div>
 
-          {/* Card 3: Arc Reactor Blue = ถึงกำหนดวันนี้ / เลยกำหนด */}
+          {/* Card 3: CAPTAIN AMERICA = ถึงกำหนดวันนี้ / เลยกำหนด */}
           <div
             onClick={() => setFilterTab(filterTab === "DUE_SOON" ? "ALL" : "DUE_SOON")}
             className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
               filterTab === "DUE_SOON"
-                ? "border-[#0284C7] bg-[#E0F2FE] ring-2 ring-[#0284C7]/20"
-                : "border-[#BAE6FD] bg-[#F0F9FF] hover:bg-[#E0F2FE]/80"
+                ? "border-[#1D4ED8] bg-[#DBEAFE] ring-2 ring-[#1D4ED8]/20"
+                : "border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE]/80"
             }`}
           >
-            <div className="w-16 bg-gradient-to-b from-[#0284C7] to-[#0369A1] text-white flex items-center justify-center shrink-0">
-              <div className="w-10 h-10 rounded-full border-2 border-[#BAE6FD] bg-[#075985] flex items-center justify-center">
-                <Clock size={20} className="text-[#E0F2FE]" />
-              </div>
+            <div className="w-16 bg-gradient-to-b from-[#1D4ED8] to-[#1E3A8A] flex items-center justify-center shrink-0">
+              <CaptainAmericaShieldSVG size={36} />
             </div>
             <div className="p-3.5 flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-[#075985]">TIME ALERT • ถึงกำหนด/เลยกำหนด</span>
-                <span className="text-[9.5px] font-mono font-bold text-[#0369A1] bg-white px-1.5 py-0.2 rounded border border-[#BAE6FD]">
-                  HUD TIMER
+                <span className="text-[11px] font-extrabold text-[#1E3A8A]">CAPTAIN SHIELD • ถึงกำหนด</span>
+                <span className="text-[9.5px] font-mono font-bold text-[#1D4ED8] bg-white px-1.5 py-0.2 rounded border border-[#BFDBFE]">
+                  DUTY
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mt-0.5">
                 <span className="text-2xl font-black text-[#0F172A]">{stats.dueOrOverdueCount}</span>
-                <span className="text-xs font-bold text-[#0369A1]">รายการที่ต้องจัดการ</span>
+                <span className="text-xs font-bold text-[#1D4ED8]">รายการที่ต้องจัดการ</span>
               </div>
-              <p className="text-[11px] text-slate-600 mt-0.5 truncate">J.A.R.V.I.S. แจ้งเตือนตามกำหนดส่งงาน</p>
+              <p className="text-[11px] text-slate-600 mt-0.5 truncate">แจ้งเตือนงานครบกำหนดวันนี้/เลยกำหนด</p>
             </div>
           </div>
 
-          {/* Card 4: J.A.R.V.I.S. Emerald = ติดตามเสร็จสิ้นแล้ว */}
+          {/* Card 4: J.A.R.V.I.S. Arc Reactor = ติดตามเสร็จสิ้นแล้ว */}
           <div
             onClick={() => setFilterTab(filterTab === "COMPLETED" ? "ALL" : "COMPLETED")}
             className={`rounded-2xl border overflow-hidden flex items-stretch cursor-pointer transition-all ${
@@ -932,16 +1031,14 @@ export default function AdminPersonalReminderNotesPage() {
                 : "border-[#A7F3D0] bg-[#ECFDF5] hover:bg-[#D1FAE5]/80"
             }`}
           >
-            <div className="w-16 bg-gradient-to-b from-[#059669] to-[#047857] text-white flex items-center justify-center shrink-0">
-              <div className="w-10 h-10 rounded-full border-2 border-[#A7F3D0] bg-[#065F46] flex items-center justify-center">
-                <CheckCircle2 size={21} />
-              </div>
+            <div className="w-16 bg-gradient-to-b from-[#059669] to-[#047857] flex items-center justify-center shrink-0">
+              <ArcReactorSVG size={35} />
             </div>
             <div className="p-3.5 flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-[#065F46]">MISSION COMPLETE • เสร็จแล้ว</span>
+                <span className="text-[11px] font-extrabold text-[#065F46]">AVENGERS • เสร็จสิ้นแล้ว</span>
                 <span className="text-[9.5px] font-mono font-bold text-[#047857] bg-white px-1.5 py-0.2 rounded border border-[#A7F3D0]">
-                  VERIFIED
+                  CLEARED
                 </span>
               </div>
               <div className="flex items-baseline gap-2 mt-0.5">
@@ -953,32 +1050,32 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
         </div>
 
-        {/* 2. แถบโน้ตส่วนตัวของฉัน (Eye-Friendly Ice-Blue Arc Reactor Panel + Clean White Inputs) */}
-        <div className="rounded-2xl border border-[#7DD3FC] bg-[#E0F2FE] overflow-hidden transition-all shadow-xs">
+        {/* 2. แถบโน้ตส่วนตัวของฉัน (AVENGERS PERSONAL LOG - Eye-Friendly Shield Blue & Web Red Accents) */}
+        <div className="rounded-2xl border border-[#93C5FD] bg-[#DBEAFE]/75 overflow-hidden transition-all shadow-xs">
           <div
             onClick={() => setIsPersonalBarExpanded((prev) => !prev)}
-            className="flex items-stretch cursor-pointer select-none hover:bg-[#BAE6FD]/60 transition-colors min-h-[74px]"
+            className="flex items-stretch cursor-pointer select-none hover:bg-[#BFDBFE]/60 transition-colors min-h-[76px]"
           >
-            {/* Left Arc Reactor Core */}
-            <div className="w-16 bg-gradient-to-b from-[#0369A1] to-[#075985] flex items-center justify-center shrink-0">
-              <ArcReactorSVG size={36} />
+            {/* Left Captain America Shield + Spider Web Accent */}
+            <div className="w-16 bg-gradient-to-b from-[#1E3A8A] via-[#1D4ED8] to-[#991B1B] flex items-center justify-center shrink-0">
+              <CaptainAmericaShieldSVG size={36} />
             </div>
 
             <div className="flex-1 px-4 py-3 flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold bg-[#0369A1] text-white">
-                    J.A.R.V.I.S. PERSONAL LOG
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-extrabold bg-[#1E3A8A] text-white">
+                    AVENGERS PERSONAL LOG
                   </span>
                   <h2 className="font-extrabold text-[15px] md:text-base text-[#0F172A] leading-snug">
-                    ⚡ แถบโน้ตส่วนตัวของฉัน (STARK PERSONAL MEMO & สมุดจดบันทึกด่วน)
+                    🛡️🕷️🦾 แถบโน้ตส่วนตัวของฉัน (สมุดจดบันทึกด่วน & กันลืมส่วนตัว Admin)
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#B91C1C] text-[#FEF08A]">
                     {stats.personalCount} โน้ตส่วนตัว
                   </span>
                 </div>
-                <p className="text-xs text-[#075985] font-semibold mt-0.5 truncate">
-                  พื้นที่จดโน้ตส่วนตัวด่วนและกระดานทดข้อความกันลืมของ Admin (พื้นขาวสบายตา บันทึกอัตโนมัติทุกตัวอักษร)
+                <p className="text-xs text-[#1E3A8A] font-semibold mt-0.5 truncate">
+                  กระดานจดบันทึกด่วนของกัปตัน • เลือกแต่งสีการ์ดตามฮีโร่ที่ชอบได้ (Iron Man / Captain America / Spider-Man)
                 </p>
               </div>
 
@@ -991,13 +1088,13 @@ export default function AdminPersonalReminderNotesPage() {
                   }}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border cursor-pointer transition-all ${
                     filterTab === "PERSONAL"
-                      ? "bg-[#0369A1] text-white border-[#0369A1]"
-                      : "bg-white text-[#0369A1] border-[#7DD3FC] hover:bg-[#F0F9FF]"
+                      ? "bg-[#1E3A8A] text-white border-[#1E3A8A]"
+                      : "bg-white text-[#1E3A8A] border-[#93C5FD] hover:bg-[#EFF6FF]"
                   }`}
                 >
                   {filterTab === "PERSONAL" ? "⚡ กำลังแสดงเฉพาะโน้ตส่วนตัว" : "ดูเฉพาะโน้ตส่วนตัว"}
                 </button>
-                <div className="w-8 h-8 rounded-full bg-white/80 text-[#0369A1] flex items-center justify-center border border-[#7DD3FC]">
+                <div className="w-8 h-8 rounded-full bg-white text-[#1E3A8A] flex items-center justify-center border border-[#93C5FD]">
                   {isPersonalBarExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                 </div>
               </div>
@@ -1005,13 +1102,13 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
 
           {isPersonalBarExpanded && (
-            <div className="p-4 md:p-5 bg-[#F0F9FF] border-t border-[#BAE6FD] grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
-              {/* Left 5 cols: J.A.R.V.I.S. Clean Scratchpad */}
-              <div className="lg:col-span-5 bg-white rounded-2xl border border-[#BAE6FD] p-3.5 flex flex-col justify-between space-y-2">
+            <div className="p-4 md:p-5 bg-[#EFF6FF] border-t border-[#BFDBFE] grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+              {/* Left 5 cols: Freeform Instant Scratchpad */}
+              <div className="lg:col-span-5 bg-white rounded-2xl border border-[#BFDBFE] p-3.5 flex flex-col justify-between space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-[#0369A1] flex items-center gap-1.5 text-xs">
-                    <Cpu size={14} className="text-[#0284C7]" />
-                    กระดานจดโน้ตด่วน J.A.R.V.I.S. (พิมพ์ทิ้งไว้ได้เลย บันทึกอัตโนมัติ)
+                  <span className="font-extrabold text-[#1E3A8A] flex items-center gap-1.5 text-xs">
+                    <Cpu size={14} className="text-[#2563EB]" />
+                    กระดานจดโน้ตด่วน (พิมพ์ทิ้งไว้ได้เลย บันทึกอัตโนมัติ)
                   </span>
                   {scratchpadText && (
                     <button
@@ -1033,11 +1130,11 @@ export default function AdminPersonalReminderNotesPage() {
                   value={scratchpadText}
                   onChange={(e) => handleUpdateScratchpad(e.target.value)}
                   placeholder="พิมพ์จดโน้ตด่วนตรงนี้ได้เลย เช่น เบอร์โทร เรื่องที่จะพูดในที่ประชุม รหัสงาน หรือสิ่งที่ห้ามลืมวันนี้..."
-                  className="w-full p-3 rounded-xl bg-[#F8FAFC] border border-[#93C5FD] font-semibold text-[#0F172A] placeholder:text-slate-400 leading-relaxed focus:outline-none focus:bg-white focus:border-[#0284C7] resize-y"
+                  className="w-full p-3 rounded-xl bg-[#F8FAFC] border border-[#93C5FD] font-semibold text-[#0F172A] placeholder:text-slate-400 leading-relaxed focus:outline-none focus:bg-white focus:border-[#1D4ED8] resize-y"
                 />
 
                 <div className="flex items-center justify-between text-[10.5px] text-slate-500">
-                  <span>🔒 STARK ENCRYPTED • เห็นเฉพาะคุณ (Admin)</span>
+                  <span>🔒 S.H.I.E.L.D. ENCRYPTED • เห็นเฉพาะคุณ (Admin)</span>
                   {scratchpadText.trim() && (
                     <button
                       type="button"
@@ -1053,7 +1150,7 @@ export default function AdminPersonalReminderNotesPage() {
                           category: PERSONAL_NOTE_CATEGORY,
                           priority: "important",
                           status: "pending",
-                          colorTheme: "blue",
+                          colorTheme: quickPersonalColor,
                           isPinned: true,
                           dueDate: "",
                           relatedPerson: "จดเตือนตัวเอง (Admin)",
@@ -1064,7 +1161,7 @@ export default function AdminPersonalReminderNotesPage() {
                         };
                         await persistNotes([newNote, ...notes]);
                         handleUpdateScratchpad("");
-                        showToast("J.A.R.V.I.S.: แปลงข้อความจากกระดานด่วนเป็นการ์ดโน้ตส่วนตัวเรียบร้อยแล้ว");
+                        showToast("แปลงข้อความจากกระดานด่วนเป็นการ์ดโน้ตส่วนตัวเรียบร้อยแล้ว");
                       }}
                       className="font-extrabold text-[#B91C1C] hover:underline bg-transparent border-0 cursor-pointer"
                     >
@@ -1074,35 +1171,37 @@ export default function AdminPersonalReminderNotesPage() {
                 </div>
               </div>
 
-              {/* Right 7 cols: Quick Personal Note Adder + Recent Personal Notes Strip */}
-              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#BAE6FD] p-3.5 flex flex-col justify-between space-y-3">
+              {/* Right 7 cols: Quick Personal Note Adder + Hero Theme Picker */}
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#BFDBFE] p-3.5 flex flex-col justify-between space-y-3">
                 <form onSubmit={handleQuickAddPersonalNote} className="space-y-2.5">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <span className="font-extrabold text-[#0F172A] flex items-center gap-1.5 text-xs">
                       <Zap size={14} className="text-[#D97706]" />
-                      เพิ่มการ์ดโน้ตส่วนตัวของฉันแบบรวดเร็ว (Quick Stark Memo)
+                      เพิ่มการ์ดโน้ตส่วนตัวของฉันแบบรวดเร็ว (เลือกฮีโร่ประจำการ์ดได้)
                     </span>
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {/* Hero Selector Pills */}
+                      <div className="flex items-center gap-1">
                         {(
                           [
-                            { id: "purple", bg: "bg-[#B91C1C]", title: "เกราะแดง-ทอง Mark 85" },
-                            { id: "blue", bg: "bg-[#0284C7]", title: "ฟ้า Arc Reactor" },
-                            { id: "orange", bg: "bg-[#D97706]", title: "ทอง Hulkbuster" },
-                            { id: "green", bg: "bg-[#059669]", title: "เขียว J.A.R.V.I.S." },
-                          ] as { id: NoteColorTheme; bg: string; title: string }[]
-                        ).map((c) => (
+                            { id: "purple", label: "🦾 Iron Man", activeBg: "bg-[#B91C1C] text-white border-[#B91C1C]" },
+                            { id: "blue", label: "🛡️ Cap", activeBg: "bg-[#1D4ED8] text-white border-[#1D4ED8]" },
+                            { id: "orange", label: "🕷️ Spidey", activeBg: "bg-[#EA580C] text-white border-[#EA580C]" },
+                            { id: "green", label: "⚡ Jarvis", activeBg: "bg-[#059669] text-white border-[#059669]" },
+                          ] as { id: NoteColorTheme; label: string; activeBg: string }[]
+                        ).map((h) => (
                           <button
-                            key={c.id}
+                            key={h.id}
                             type="button"
-                            title={c.title}
-                            onClick={() => setQuickPersonalColor(c.id)}
-                            className={`w-4 h-4 rounded-full ${c.bg} border cursor-pointer transition-transform ${
-                              quickPersonalColor === c.id
-                                ? "scale-125 border-slate-900 ring-2 ring-amber-400"
-                                : "border-white"
+                            onClick={() => setQuickPersonalColor(h.id)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border cursor-pointer transition-all ${
+                              quickPersonalColor === h.id
+                                ? h.activeBg
+                                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
                             }`}
-                          />
+                          >
+                            {h.label}
+                          </button>
                         ))}
                       </div>
                       <label className="inline-flex items-center gap-1 text-[11px] font-bold text-[#991B1B] cursor-pointer">
@@ -1123,18 +1222,18 @@ export default function AdminPersonalReminderNotesPage() {
                       value={quickPersonalTitle}
                       onChange={(e) => setQuickPersonalTitle(e.target.value)}
                       placeholder="หัวข้อโน้ตส่วนตัว เช่น เรื่องที่ต้องทำพรุ่งนี้ / กันลืม..."
-                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-bold text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0284C7]"
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-bold text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
                     />
                     <input
                       type="text"
                       value={quickPersonalContent}
                       onChange={(e) => setQuickPersonalContent(e.target.value)}
                       placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."
-                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-medium text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#0284C7]"
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 font-medium text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#1D4ED8]"
                     />
                     <button
                       type="submit"
-                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:from-[#DC2626] hover:to-[#B91C1C] text-[#FEF08A] font-extrabold border border-[#F59E0B] cursor-pointer transition-all whitespace-nowrap"
+                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#1D4ED8] hover:opacity-95 text-white font-extrabold border-0 cursor-pointer transition-all whitespace-nowrap"
                     >
                       + บันทึกโน้ต
                     </button>
@@ -1151,7 +1250,7 @@ export default function AdminPersonalReminderNotesPage() {
                       <button
                         type="button"
                         onClick={() => setFilterTab((prev) => (prev === "PERSONAL" ? "ALL" : "PERSONAL"))}
-                        className="text-[11px] font-extrabold text-[#0369A1] hover:underline bg-transparent border-0 cursor-pointer"
+                        className="text-[11px] font-extrabold text-[#1D4ED8] hover:underline bg-transparent border-0 cursor-pointer"
                       >
                         {filterTab === "PERSONAL" ? "แสดงโน้ตทุกหมวดหมู่" : "กรองดูเฉพาะโน้ตส่วนตัวทั้งหมด →"}
                       </button>
@@ -1192,26 +1291,24 @@ export default function AdminPersonalReminderNotesPage() {
           )}
         </div>
 
-        {/* 3. Collapsible Detailed Mission / Task Note Creator (Soft Crimson-Gold Bar) */}
+        {/* 3. Collapsible Detailed Mission / Task Note Creator (Spider-Man & Iron Man Tactical Bar) */}
         <div className="rounded-2xl border border-[#FECACA] bg-[#FFF5F5] overflow-hidden transition-all shadow-xs">
           <div
             onClick={() => setIsFormExpanded((prev) => !prev)}
-            className="flex items-stretch cursor-pointer select-none hover:bg-[#FEE2E2]/60 transition-colors min-h-[72px]"
+            className="flex items-stretch cursor-pointer select-none hover:bg-[#FEE2E2]/60 transition-colors min-h-[74px]"
           >
-            <div className="w-16 bg-gradient-to-b from-[#B91C1C] to-[#7F1D1D] text-[#FDE047] flex items-center justify-center shrink-0">
-              <div className="w-10 h-10 rounded-full border-2 border-[#FDE047] bg-[#7F1D1D] flex items-center justify-center">
-                <Crosshair size={20} />
-              </div>
+            <div className="w-16 bg-gradient-to-b from-[#DC2626] via-[#991B1B] to-[#1E3A8A] flex items-center justify-center shrink-0">
+              <SpiderManMaskSVG size={35} />
             </div>
             <div className="flex-1 px-4 py-3 flex items-center justify-between gap-2 min-w-0">
               <div className="min-w-0">
                 <h2 className="font-extrabold text-[15px] text-[#0F172A] leading-snug truncate">
                   {editingNoteId
                     ? `🔧 กำลังแก้ไขข้อมูลภารกิจ: ${formTitle || "-"}`
-                    : "🛡️ เพิ่มโน้ตช่วยเตือนงานสำคัญ / บันทึกภารกิจที่ต้องติดตาม (แบบละเอียด)"}
+                    : "🕷️🦾🛡️ เพิ่มโน้ตช่วยเตือนงานสำคัญ / บันทึกภารกิจที่ต้องติดตาม (แบบละเอียด)"}
                 </h2>
                 <p className="text-xs text-[#7F1D1D] font-medium mt-0.5 truncate">
-                  คลิกเพื่อเปิดแผงควบคุม กำหนดระดับความเร่งด่วน วันครบกำหนด ผู้เกี่ยวข้อง และรายการเช็คลิสต์ย่อย
+                  คลิกเพื่อเปิดแผงควบคุม กำหนดระดับความเร่งด่วน วันครบกำหนด ผู้เกี่ยวข้อง รายการเช็คลิสต์ และเลือกฮีโร่ประจำการ์ด
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -1306,7 +1403,7 @@ export default function AdminPersonalReminderNotesPage() {
                     <button
                       type="button"
                       onClick={handleAddChecklistItemInForm}
-                      className="px-3.5 py-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold border-0 cursor-pointer shrink-0"
+                      className="px-3.5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white font-bold border-0 cursor-pointer shrink-0"
                     >
                       + เพิ่มข้อ
                     </button>
@@ -1395,7 +1492,7 @@ export default function AdminPersonalReminderNotesPage() {
                       onClick={() => setFormPriority("normal")}
                       className={`py-2 rounded-xl font-extrabold text-xs border cursor-pointer transition-colors ${
                         formPriority === "normal"
-                          ? "bg-[#0284C7] text-white border-[#0284C7]"
+                          ? "bg-[#1D4ED8] text-white border-[#1D4ED8]"
                           : "bg-white text-slate-700 border-slate-300"
                       }`}
                     >
@@ -1405,38 +1502,40 @@ export default function AdminPersonalReminderNotesPage() {
                 </div>
 
                 <div>
-                  <label className="block font-extrabold text-[#0F172A] mb-1">โทนชุดเกราะการ์ด & การปักหมุด</label>
-                  <div className="flex items-center justify-between gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-300">
-                    <div className="flex items-center gap-1.5">
+                  <label className="block font-extrabold text-[#0F172A] mb-1">เลือกฮีโร่ประจำการ์ด & ปักหมุด</label>
+                  <div className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-300">
+                    <div className="flex items-center gap-1">
                       {(
                         [
-                          { id: "purple", bg: "bg-[#B91C1C]", label: "เกราะแดง-ทอง Mark 85" },
-                          { id: "blue", bg: "bg-[#0284C7]", label: "ฟ้า Arc Reactor" },
-                          { id: "orange", bg: "bg-[#D97706]", label: "ทอง Hulkbuster" },
-                          { id: "green", bg: "bg-[#059669]", label: "เขียว J.A.R.V.I.S." },
-                        ] as { id: NoteColorTheme; bg: string; label: string }[]
+                          { id: "purple", label: "🦾 Iron Man", bg: "bg-[#B91C1C]" },
+                          { id: "blue", label: "🛡️ Cap", bg: "bg-[#1D4ED8]" },
+                          { id: "orange", label: "🕷️ Spidey", bg: "bg-[#EA580C]" },
+                          { id: "green", label: "⚡ Jarvis", bg: "bg-[#059669]" },
+                        ] as { id: NoteColorTheme; label: string; bg: string }[]
                       ).map((c) => (
                         <button
                           key={c.id}
                           type="button"
                           onClick={() => setFormColorTheme(c.id)}
                           title={c.label}
-                          className={`w-6 h-6 rounded-full ${c.bg} border-2 cursor-pointer transition-transform ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white ${c.bg} border cursor-pointer transition-transform ${
                             formColorTheme === c.id
-                              ? "scale-115 border-slate-900 ring-2 ring-amber-400"
-                              : "border-white"
+                              ? "scale-105 border-slate-900 ring-2 ring-amber-400"
+                              : "border-white opacity-60"
                           }`}
-                        />
+                        >
+                          {c.label}
+                        </button>
                       ))}
                     </div>
-                    <label className="inline-flex items-center gap-1.5 font-extrabold text-[#991B1B] cursor-pointer">
+                    <label className="inline-flex items-center gap-1 font-extrabold text-[#991B1B] cursor-pointer shrink-0">
                       <input
                         type="checkbox"
                         checked={formIsPinned}
                         onChange={(e) => setFormIsPinned(e.target.checked)}
                         className="rounded text-[#B91C1C]"
                       />
-                      📌 ปักหมุดบนสุด
+                      📌
                     </label>
                   </div>
                 </div>
@@ -1457,7 +1556,7 @@ export default function AdminPersonalReminderNotesPage() {
                 )}
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:from-[#DC2626] hover:to-[#B91C1C] text-[#FEF08A] font-extrabold border border-[#F59E0B] cursor-pointer transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#1D4ED8] hover:opacity-95 text-white font-extrabold border-0 cursor-pointer transition-all"
                 >
                   <Save size={15} />
                   {editingNoteId ? "บันทึกการแก้ไขภารกิจ" : "บันทึกโน้ตช่วยเตือนนี้"}
@@ -1467,16 +1566,16 @@ export default function AdminPersonalReminderNotesPage() {
           )}
         </div>
 
-        {/* 4. FILTER & SEARCH BAR (Clean White Card) */}
+        {/* 4. FILTER & SEARCH BAR */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 shadow-xs">
           {/* Status / Priority Filter Tabs */}
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 { id: "ALL", label: `ทั้งหมด (${notes.length})` },
-                { id: "PERSONAL", label: `⚡ โน้ตส่วนตัวของฉัน (${stats.personalCount})` },
-                { id: "PINNED", label: `📌 ปักหมุด (${stats.pinnedCount})` },
-                { id: "URGENT", label: `🔥 งานด่วน (${stats.urgentCount})` },
+                { id: "PERSONAL", label: `🛡️ โน้ตส่วนตัวของฉัน (${stats.personalCount})` },
+                { id: "PINNED", label: `🦾 ปักหมุด (${stats.pinnedCount})` },
+                { id: "URGENT", label: `🕷️ งานด่วน (${stats.urgentCount})` },
                 { id: "DUE_SOON", label: `⏰ ถึงกำหนด/เลยกำหนด (${stats.dueOrOverdueCount})` },
                 { id: "COMPLETED", label: `✓ เสร็จแล้ว (${stats.completedCount})` },
               ] as { id: typeof filterTab; label: string }[]
@@ -1487,7 +1586,7 @@ export default function AdminPersonalReminderNotesPage() {
                 onClick={() => setFilterTab(tab.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
                   filterTab === tab.id
-                    ? "bg-gradient-to-r from-[#B91C1C] to-[#991B1B] text-[#FEF08A] border-[#F59E0B]"
+                    ? "bg-gradient-to-r from-[#B91C1C] to-[#1E3A8A] text-white border-transparent"
                     : "bg-[#EEF2F6] text-[#334155] border-transparent hover:bg-slate-200"
                 }`}
               >
@@ -1501,7 +1600,7 @@ export default function AdminPersonalReminderNotesPage() {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
             >
               <option value="ALL">ทุกหมวดหมู่ภารกิจ</option>
               {CATEGORIES.map((cat) => (
@@ -1518,7 +1617,7 @@ export default function AdminPersonalReminderNotesPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ค้นหาหัวข้อโน้ต, ชื่อคน, WBS..."
-                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#0284C7]"
+                className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] placeholder:text-slate-400 focus:outline-none focus:border-[#1D4ED8]"
               />
               {searchQuery && (
                 <button
@@ -1533,16 +1632,18 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
         </div>
 
-        {/* 5. IRON MAN DAYLIGHT ARMOR NOTES GRID (High contrast dark text on soft armor cards) */}
+        {/* 5. AVENGERS TRINITY NOTES GRID (Each card carries its Hero Emblem: Iron Man / Captain America / Spider-Man / Jarvis) */}
         {isLoading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-xs font-bold text-[#0369A1] flex flex-col items-center gap-3">
-            <ArcReactorSVG size={40} />
-            <span>J.A.R.V.I.S. กำลังโหลดฐานข้อมูลสมุดโน้ตช่วยเตือนของ Admin...</span>
+          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-xs font-bold text-[#1E3A8A] flex flex-col items-center gap-3">
+            <CaptainAmericaShieldSVG size={42} />
+            <span>กำลังโหลดฐานข้อมูลสมุดโน้ตช่วยเตือนของ Admin...</span>
           </div>
         ) : filteredNotes.length === 0 ? (
           <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-[#FFF5F5] border border-[#FECACA] flex items-center justify-center mx-auto">
-              <IronManHelmetSVG size={38} />
+            <div className="flex items-center justify-center gap-2">
+              <IronManHelmetSVG size={36} />
+              <CaptainAmericaShieldSVG size={40} />
+              <SpiderManMaskSVG size={36} />
             </div>
             <h3 className="text-base font-extrabold text-[#0F172A]">ยังไม่มีโน้ตภารกิจในหมวดหมู่นี้</h3>
             <p className="text-xs text-slate-500">
@@ -1553,7 +1654,7 @@ export default function AdminPersonalReminderNotesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredNotes.map((note) => {
               const isCompleted = note.status === "completed";
-              const armor = getIronManArmorTheme(note.colorTheme || "purple", isCompleted);
+              const hero = getHeroArmorTheme(note.colorTheme || "purple", isCompleted);
               const dueInfo = getDueStatus(note.dueDate, note.status);
               const doneChecks = (note.checklist || []).filter((c) => c.done).length;
               const totalChecks = (note.checklist || []).length;
@@ -1561,18 +1662,21 @@ export default function AdminPersonalReminderNotesPage() {
               return (
                 <div
                   key={note.id}
-                  className={`rounded-2xl border ${armor.cardBorder} ${armor.cardBg} overflow-hidden flex flex-col justify-between transition-all shadow-xs`}
+                  className={`rounded-2xl border ${hero.cardBorder} ${hero.cardBg} overflow-hidden flex flex-col justify-between transition-all shadow-xs`}
                 >
                   <div>
-                    {/* Top Metallic Armor Strip */}
-                    <div className={`h-1.5 w-full ${armor.topArmorStrip}`} />
+                    {/* Top Metallic Hero Strip */}
+                    <div className={`h-1.5 w-full ${hero.topArmorStrip}`} />
 
                     <div className="flex items-stretch border-b border-black/5">
-                      <div className={`w-2 ${armor.leftAccentStrip} shrink-0`} />
+                      <div className={`w-2 ${hero.leftAccentStrip} shrink-0`} />
                       <div className="flex-1 p-4 pb-3 space-y-2">
-                        {/* Armor Code & Badges Row */}
+                        {/* Hero Emblem & Category Badges Row */}
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-1.5 flex-wrap">
+                            <div className="w-7 h-7 rounded-lg bg-white border border-black/10 flex items-center justify-center shrink-0 shadow-2xs">
+                              {hero.heroIcon}
+                            </div>
                             {note.priority === "urgent" && !isCompleted && (
                               <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#B91C1C] text-[#FEF08A]">
                                 🔥 ด่วนมาก
@@ -1583,14 +1687,14 @@ export default function AdminPersonalReminderNotesPage() {
                                 ⭐ สำคัญ
                               </span>
                             )}
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ${armor.headerBadge}`}>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ${hero.headerBadge}`}>
                               {note.category}
                             </span>
                           </div>
 
                           <div className="flex items-center gap-1.5">
                             <span className="text-[9px] font-mono font-extrabold text-slate-500 hidden sm:inline">
-                              {armor.armorName}
+                              {hero.heroCode}
                             </span>
                             {/* Pin Button */}
                             <button
@@ -1621,12 +1725,12 @@ export default function AdminPersonalReminderNotesPage() {
                         <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
                           {note.relatedPerson && (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-white font-bold text-[#0F172A] border border-slate-200">
-                              <User size={12} className={armor.accentText} />
+                              <User size={12} className={hero.accentText} />
                               {note.relatedPerson}
                             </span>
                           )}
                           {note.relatedWbs && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white font-mono font-extrabold text-[#0369A1] border border-sky-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white font-mono font-extrabold text-[#1D4ED8] border border-blue-200">
                               {note.relatedWbs}
                             </span>
                           )}
@@ -1642,7 +1746,7 @@ export default function AdminPersonalReminderNotesPage() {
                       </div>
                     </div>
 
-                    {/* Note Body Content & Checklist (White inner boxes for effortless reading) */}
+                    {/* Note Body Content & Checklist */}
                     <div className="p-4 space-y-3 text-xs">
                       {note.content && (
                         <div className="p-3 rounded-xl bg-white border border-black/5 text-[#1E293B] font-medium whitespace-pre-line leading-relaxed">
@@ -1655,7 +1759,7 @@ export default function AdminPersonalReminderNotesPage() {
                         <div className="p-3 rounded-xl bg-white border border-black/5 space-y-2">
                           <div className="flex items-center justify-between text-[11px] font-extrabold text-[#334155]">
                             <span className="flex items-center gap-1.5">
-                              <Crosshair size={13} className="text-[#0284C7]" />
+                              <Crosshair size={13} className="text-[#1D4ED8]" />
                               รายการเช็คลิสต์ภารกิจ
                             </span>
                             <span className={doneChecks === totalChecks ? "text-[#059669]" : "text-[#B91C1C]"}>
@@ -1711,7 +1815,7 @@ export default function AdminPersonalReminderNotesPage() {
                         onClick={() => handleCycleStatus(note.id, "in_progress")}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-colors ${
                           note.status === "in_progress"
-                            ? "bg-[#0284C7] text-white border-[#0284C7]"
+                            ? "bg-[#1D4ED8] text-white border-[#1D4ED8]"
                             : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
                         }`}
                       >
@@ -1735,7 +1839,7 @@ export default function AdminPersonalReminderNotesPage() {
                       <button
                         type="button"
                         onClick={() => openEditForm(note)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] text-[11px] font-bold cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[11px] font-bold cursor-pointer transition-colors"
                       >
                         <Edit3 size={12} /> แก้ไข
                       </button>
