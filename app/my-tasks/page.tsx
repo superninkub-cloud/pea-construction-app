@@ -58,14 +58,16 @@ interface AdminReminderNote {
 }
 
 const STORAGE_KEY_ADMIN_NOTES = "pea_admin_personal_notes_v1";
+const STORAGE_KEY_ADMIN_SCRATCHPAD = "pea_admin_quick_scratchpad_v1";
 const SUPABASE_WBS_KEY = "ADMIN_PERSONAL_NOTES_2026";
+const PERSONAL_NOTE_CATEGORY = "โน้ตส่วนตัว Admin / กันลืม";
 
 const CATEGORIES = [
   "งานเร่งด่วน / ผู้บริหารสั่งการ",
   "ติดตามงานก่อสร้าง / หน้างาน",
   "งานเอกสาร / พัสดุ / จัดซื้อจัดจ้าง",
   "งานประชุม / นัดหมายสำคัญ",
-  "โน้ตส่วนตัว Admin / กันลืม",
+  PERSONAL_NOTE_CATEGORY,
 ];
 
 const RELATED_PEOPLE_SUGGESTIONS = [
@@ -235,8 +237,16 @@ export default function AdminPersonalReminderNotesPage() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterTab, setFilterTab] = useState<"ALL" | "PINNED" | "URGENT" | "DUE_SOON" | "COMPLETED">("ALL");
+  const [filterTab, setFilterTab] = useState<"ALL" | "PERSONAL" | "PINNED" | "URGENT" | "DUE_SOON" | "COMPLETED">("ALL");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+
+  // Dedicated "แถบโน้ตส่วนตัวของฉัน" (Personal Quick Memo & Freeform Scratchpad Bar)
+  const [isPersonalBarExpanded, setIsPersonalBarExpanded] = useState<boolean>(true);
+  const [quickPersonalTitle, setQuickPersonalTitle] = useState<string>("");
+  const [quickPersonalContent, setQuickPersonalContent] = useState<string>("");
+  const [quickPersonalColor, setQuickPersonalColor] = useState<NoteColorTheme>("purple");
+  const [quickPersonalPin, setQuickPersonalPin] = useState<boolean>(true);
+  const [scratchpadText, setScratchpadText] = useState<string>("");
 
   // Quick Add / Edit Form State
   const [isFormExpanded, setIsFormExpanded] = useState<boolean>(false);
@@ -267,10 +277,49 @@ export default function AdminPersonalReminderNotesPage() {
     setIsRoleChecked(true);
     if (role === "admin") {
       loadNotes();
+      const savedScratch = localStorage.getItem(STORAGE_KEY_ADMIN_SCRATCHPAD);
+      if (savedScratch) setScratchpadText(savedScratch);
     } else {
       setIsLoading(false);
     }
   }, []);
+
+  const handleUpdateScratchpad = (val: string) => {
+    setScratchpadText(val);
+    try {
+      localStorage.setItem(STORAGE_KEY_ADMIN_SCRATCHPAD, val);
+    } catch {}
+  };
+
+  const handleQuickAddPersonalNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickPersonalTitle.trim() && !quickPersonalContent.trim()) {
+      alert("กรุณาพิมพ์ข้อความหรือหัวข้อโน้ตส่วนตัว");
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const titleToUse = quickPersonalTitle.trim() || quickPersonalContent.trim().slice(0, 60);
+    const newPersonalNote: AdminReminderNote = {
+      id: `note_personal_${Date.now()}`,
+      title: titleToUse,
+      content: quickPersonalTitle.trim() ? quickPersonalContent.trim() : "",
+      category: PERSONAL_NOTE_CATEGORY,
+      priority: "important",
+      status: "pending",
+      colorTheme: quickPersonalColor,
+      isPinned: quickPersonalPin,
+      dueDate: "",
+      relatedPerson: "จดเตือนตัวเอง (Admin)",
+      relatedWbs: "",
+      checklist: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    await persistNotes([newPersonalNote, ...notes]);
+    setQuickPersonalTitle("");
+    setQuickPersonalContent("");
+    showToast(`บันทึกลงใน "โน้ตส่วนตัวของฉัน" เรียบร้อยแล้ว`);
+  };
 
   const loadNotes = async () => {
     setIsLoading(true);
@@ -524,6 +573,11 @@ export default function AdminPersonalReminderNotesPage() {
     const urgentCount = activeNotes.filter((n) => n.priority === "urgent").length;
     const dueOrOverdueCount = activeNotes.filter((n) => n.dueDate && n.dueDate <= today).length;
     const completedCount = notes.filter((n) => n.status === "completed").length;
+    const personalNotesList = notes.filter(
+      (n) =>
+        n.category === PERSONAL_NOTE_CATEGORY ||
+        (n.relatedPerson && n.relatedPerson.includes("Admin"))
+    );
 
     return {
       total: notes.length,
@@ -532,6 +586,8 @@ export default function AdminPersonalReminderNotesPage() {
       urgentCount,
       dueOrOverdueCount,
       completedCount,
+      personalCount: personalNotesList.length,
+      personalNotesList,
     };
   }, [notes]);
 
@@ -541,6 +597,13 @@ export default function AdminPersonalReminderNotesPage() {
     return notes
       .filter((n) => {
         if (selectedCategory !== "ALL" && n.category !== selectedCategory) return false;
+        if (
+          filterTab === "PERSONAL" &&
+          n.category !== PERSONAL_NOTE_CATEGORY &&
+          !(n.relatedPerson && n.relatedPerson.includes("Admin"))
+        ) {
+          return false;
+        }
         if (filterTab === "PINNED" && (!n.isPinned || n.status === "completed")) return false;
         if (filterTab === "URGENT" && (n.priority !== "urgent" || n.status === "completed")) return false;
         if (filterTab === "DUE_SOON" && (!n.dueDate || n.dueDate > today || n.status === "completed")) return false;
@@ -807,7 +870,237 @@ export default function AdminPersonalReminderNotesPage() {
           </div>
         </div>
 
-        {/* 2. Collapsible Note Creation / Editing Box (Gray/Purple Clean Card) */}
+        {/* 2. แถบโน้ตส่วนตัวของฉัน (Dedicated Personal Notes & Quick Scratchpad Bar for Admin) */}
+        <div className="rounded-2xl border border-[#E2CBE2] bg-[#F8F1F8] overflow-hidden transition-all">
+          <div
+            onClick={() => setIsPersonalBarExpanded((prev) => !prev)}
+            className="flex items-stretch cursor-pointer select-none hover:bg-[#F3E8F3] transition-colors min-h-[74px]"
+          >
+            <div className="w-16 bg-[#6B2169] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full border-2 border-white/80 flex items-center justify-center">
+                <FileText size={20} />
+              </div>
+            </div>
+            <div className="flex-1 px-4 py-3 flex items-center justify-between gap-2 min-w-0">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-extrabold text-[15px] text-[#0F172A] leading-snug">
+                    📝 แถบโน้ตส่วนตัวของฉัน (สมุดจดบันทึกด่วน & กันลืมส่วนตัว Admin)
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[#6B2169] text-white">
+                    {stats.personalCount} โน้ตส่วนตัว
+                  </span>
+                </div>
+                <p className="text-xs text-[#4A154B] font-medium mt-0.5 truncate">
+                  พื้นที่จดโน้ตส่วนตัวด่วนและกระดานทดข้อความกันลืมของ Admin (บันทึกอัตโนมัติทุกตัวอักษร)
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setFilterTab((prev) => (prev === "PERSONAL" ? "ALL" : "PERSONAL"));
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-extrabold border cursor-pointer transition-colors ${
+                    filterTab === "PERSONAL"
+                      ? "bg-[#6B2169] text-white border-[#6B2169]"
+                      : "bg-white text-[#6B2169] border-[#D5B3D5] hover:bg-[#F3E8F3]"
+                  }`}
+                >
+                  {filterTab === "PERSONAL" ? "กำลังแสดงเฉพาะโน้ตส่วนตัว" : "ดูเฉพาะโน้ตส่วนตัว"}
+                </button>
+                <div className="w-8 h-8 rounded-full bg-[#E2CBE2] text-[#4A154B] flex items-center justify-center">
+                  {isPersonalBarExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {isPersonalBarExpanded && (
+            <div className="p-4 md:p-5 bg-[#FCF9FC] border-t border-[#E2CBE2] grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+              {/* Left 5 cols: Freeform Instant Scratchpad (กระดานจดโน้ตด่วน บันทึกทันทีที่พิมพ์) */}
+              <div className="lg:col-span-5 bg-white rounded-2xl border border-[#D5B3D5] p-3.5 flex flex-col justify-between space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-[#6B2169] flex items-center gap-1.5 text-xs">
+                    <Sparkles size={14} />
+                    กระดานจดโน้ตส่วนตัวด่วน (พิมพ์ทิ้งไว้ได้เลย บันทึกอัตโนมัติ)
+                  </span>
+                  {scratchpadText && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm("ต้องการล้างข้อความในกระดานโน้ตด่วนใช่หรือไม่?")) {
+                          handleUpdateScratchpad("");
+                        }
+                      }}
+                      className="text-[11px] font-bold text-rose-500 hover:text-rose-700 bg-transparent border-0 cursor-pointer"
+                    >
+                      ล้างกระดาน
+                    </button>
+                  )}
+                </div>
+                <textarea
+                  rows={4}
+                  value={scratchpadText}
+                  onChange={(e) => handleUpdateScratchpad(e.target.value)}
+                  placeholder="พิมพ์จดโน้ตด่วนตรงนี้ได้เลย เช่น เบอร์โทร เรื่องที่จะพูดในที่ประชุม รหัสงาน หรือสิ่งที่ห้ามลืมวันนี้..."
+                  className="w-full p-3 rounded-xl bg-[#FCF9FC] border border-[#E2CBE2] font-semibold text-[#0F172A] leading-relaxed focus:outline-none focus:bg-white focus:border-[#6B2169] resize-y"
+                />
+                <div className="flex items-center justify-between text-[10.5px] text-slate-500">
+                  <span>🔒 เห็นเฉพาะคุณ (Admin) เท่านั้น</span>
+                  {scratchpadText.trim() && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const nowIso = new Date().toISOString();
+                        const lines = scratchpadText.trim().split("\n");
+                        const titleLine = lines[0].slice(0, 70);
+                        const restContent = lines.slice(1).join("\n").trim();
+                        const newNote: AdminReminderNote = {
+                          id: `note_scratch_${Date.now()}`,
+                          title: titleLine,
+                          content: restContent,
+                          category: PERSONAL_NOTE_CATEGORY,
+                          priority: "important",
+                          status: "pending",
+                          colorTheme: "purple",
+                          isPinned: true,
+                          dueDate: "",
+                          relatedPerson: "จดเตือนตัวเอง (Admin)",
+                          relatedWbs: "",
+                          checklist: [],
+                          createdAt: nowIso,
+                          updatedAt: nowIso,
+                        };
+                        await persistNotes([newNote, ...notes]);
+                        handleUpdateScratchpad("");
+                        showToast("ย้ายข้อความจากกระดานด่วนไปเป็นการ์ดโน้ตส่วนตัวเรียบร้อยแล้ว");
+                      }}
+                      className="font-extrabold text-[#6B2169] hover:underline bg-transparent border-0 cursor-pointer"
+                    >
+                      + แปลงเป็นการ์ดโน้ตส่วนตัว →
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Right 7 cols: Quick Personal Note Adder + Recent Personal Notes Strip */}
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-[#D5B3D5] p-3.5 flex flex-col justify-between space-y-3">
+                <form onSubmit={handleQuickAddPersonalNote} className="space-y-2.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="font-extrabold text-[#0F172A] flex items-center gap-1.5 text-xs">
+                      <StickyNote size={14} className="text-[#6B2169]" />
+                      เพิ่มการ์ดโน้ตส่วนตัวของฉันแบบรวดเร็ว
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        {(
+                          [
+                            { id: "purple", bg: "bg-[#6B2169]" },
+                            { id: "blue", bg: "bg-[#1D4ED8]" },
+                            { id: "green", bg: "bg-[#16A34A]" },
+                            { id: "orange", bg: "bg-[#EA580C]" },
+                          ] as { id: NoteColorTheme; bg: string }[]
+                        ).map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => setQuickPersonalColor(c.id)}
+                            className={`w-4 h-4 rounded-full ${c.bg} border cursor-pointer ${
+                              quickPersonalColor === c.id ? "scale-125 border-slate-900 ring-1 ring-slate-400" : "border-white"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <label className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6B2169] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={quickPersonalPin}
+                          onChange={(e) => setQuickPersonalPin(e.target.checked)}
+                          className="rounded text-[#6B2169]"
+                        />
+                        📌 ปักหมุด
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input
+                      type="text"
+                      value={quickPersonalTitle}
+                      onChange={(e) => setQuickPersonalTitle(e.target.value)}
+                      placeholder="หัวข้อโน้ตส่วนตัว เช่น เรื่องที่ต้องทำพรุ่งนี้ / กันลืม..."
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#FCF9FC] border border-[#D5B3D5] font-bold text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#6B2169]"
+                    />
+                    <input
+                      type="text"
+                      value={quickPersonalContent}
+                      onChange={(e) => setQuickPersonalContent(e.target.value)}
+                      placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-[#FCF9FC] border border-[#D5B3D5] font-medium text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#6B2169]"
+                    />
+                    <button
+                      type="submit"
+                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#6B2169] hover:bg-[#581A56] text-white font-extrabold border-0 cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      + บันทึกโน้ต
+                    </button>
+                  </div>
+                </form>
+
+                {/* Mini Horizontal Strip of Personal Notes */}
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[11px] font-bold text-slate-500">
+                      รายการโน้ตส่วนตัวล่าสุดของฉัน ({stats.personalCount} รายการ)
+                    </span>
+                    {stats.personalCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFilterTab((prev) => (prev === "PERSONAL" ? "ALL" : "PERSONAL"))}
+                        className="text-[11px] font-extrabold text-[#6B2169] hover:underline bg-transparent border-0 cursor-pointer"
+                      >
+                        {filterTab === "PERSONAL" ? "แสดงโน้ตทุกหมวดหมู่" : "กรองดูเฉพาะโน้ตส่วนตัวทั้งหมด →"}
+                      </button>
+                    )}
+                  </div>
+
+                  {stats.personalNotesList.length === 0 ? (
+                    <div className="py-2.5 px-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-[11px] text-slate-400">
+                      ยังไม่มีการ์ดโน้ตในหมวดส่วนตัว • พิมพ์ด้านบนแล้วกด <strong>+ บันทึกโน้ต</strong> ได้เลยครับ
+                    </div>
+                  ) : (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {stats.personalNotesList.slice(0, 6).map((pNote) => (
+                        <div
+                          key={pNote.id}
+                          onClick={() => openEditForm(pNote)}
+                          className="min-w-[200px] max-w-[240px] p-2.5 rounded-xl bg-[#F8F1F8] hover:bg-[#F3E8F3] border border-[#E2CBE2] cursor-pointer transition-colors shrink-0 flex flex-col justify-between"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[10px] font-extrabold text-[#6B2169] bg-white px-2 py-0.2 rounded-full border border-[#E2CBE2]">
+                                📝 โน้ตส่วนตัว
+                              </span>
+                              {pNote.isPinned && <Pin size={11} className="text-[#6B2169]" />}
+                            </div>
+                            <p className="font-extrabold text-[#0F172A] text-xs mt-1 truncate">{pNote.title}</p>
+                            {pNote.content && (
+                              <p className="text-[11px] text-slate-600 truncate mt-0.5">{pNote.content}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Collapsible Detailed Task Note Creation / Editing Box (Gray/Purple Clean Card) */}
         <div className="rounded-2xl border border-[#CBD5E1] bg-[#E2E8F0] overflow-hidden transition-all">
           <div
             onClick={() => setIsFormExpanded((prev) => !prev)}
@@ -1084,6 +1377,7 @@ export default function AdminPersonalReminderNotesPage() {
             {(
               [
                 { id: "ALL", label: `ทั้งหมด (${notes.length})` },
+                { id: "PERSONAL", label: `📝 โน้ตส่วนตัวของฉัน (${stats.personalCount})` },
                 { id: "PINNED", label: `📌 ปักหมุด (${stats.pinnedCount})` },
                 { id: "URGENT", label: `🔥 งานด่วน (${stats.urgentCount})` },
                 { id: "DUE_SOON", label: `⏰ ถึงกำหนด/เลยกำหนด (${stats.dueOrOverdueCount})` },
